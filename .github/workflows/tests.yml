@@ -2,17 +2,16 @@ name: Tests
 
 on:
   push:
-    branches: [main]
   pull_request:
 
 permissions:
   contents: read
 
 jobs:
-  database:
-    name: Tietokanta
+  unit:
+    name: Yksikkötestit
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -20,7 +19,40 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Käynnistää Supabasen Postgresin ja ajaa kaikki migraatiot.
-      - run: npm run db:start
+      - run: npm run functions:check
+      - run: npm run functions:test
+
+  supabase:
+    name: Tietokanta ja Edge Functions
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SYNC_PRICES_SECRET: test-secret
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Testiasetukset
+        run: |
+          cat > supabase/functions/.env <<EOF
+          HERE_API_KEY=test
+          HERE_BASE_URL=http://host.docker.internal:9099/here
+          ORS_API_KEY=test
+          ORS_BASE_URL=http://host.docker.internal:9099/ors
+          SYNC_PRICES_SECRET=$SYNC_PRICES_SECRET
+          ROUTE_SEARCH_DAILY_LIMIT=1
+          EOF
+      # Käynnistää Supabasen ja ajaa kaikki migraatiot.
+      - run: npx supabase start -x studio,realtime,storage-api,imgproxy,mailpit,postgres-meta,logflare,vector,supavisor
       - run: npm run db:lint
       - run: npm run db:test
+      - name: Edge Functions -testit
+        run: |
+          npx supabase status -o env 2>/dev/null | grep -E '^(API_URL|PUBLISHABLE_KEY)=' | tr -d '"' >> "$GITHUB_ENV"
+      - run: npm run functions:integration
+      - name: Edge Functions -lokit
+        if: failure()
+        run: docker logs "$(docker ps -a --filter name=edge_runtime --format '{{.Names}}' | head -1)" 2>&1 | tail -80

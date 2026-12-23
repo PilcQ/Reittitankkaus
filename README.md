@@ -9,7 +9,7 @@
 
 Etsii matkan varrelta halvimman polttoaineen (95E10, 98E5 tai diesel) sallitun poikkeaman rajoissa. Tulossa Home Assistant -integraationa ja web-sovelluksena.
 
-> **Kehitysvaiheessa.** Valmiina on tietokanta. Asennettavaa integraatiota tai sovellusta ei vielä ole.
+> **Kehitysvaiheessa.** Valmiina ovat tietokanta, hintojen haku ja reititys. Asennettavaa integraatiota tai sovellusta ei vielä ole.
 
 ## Rakenne
 
@@ -17,7 +17,7 @@ Etsii matkan varrelta halvimman polttoaineen (95E10, 98E5 tai diesel) sallitun p
 | --- | --- | --- |
 | `supabase/` | Tietokanta (PostGIS), käyttöoikeudet, reittihaku ja testit | 1 ✅ |
 | `.github/workflows/` | Testit, hereilläpito ja hintojen haun ajastus | 1 ✅ |
-| `supabase/functions/` | Hintojen haku ja reititys | 2 |
+| `supabase/functions/` | Hintojen haku ja reititys | 2 ✅ |
 | `packages/ui-card/` | Yhteinen `<fuel-route-card>` (Lit + TypeScript) | 3 |
 | `apps/web/` | PWA-sovellus (Vite + Tailwind + Leaflet) | 4 |
 | `custom_components/reittitankkaus/` | Paikallinen Home Assistant -integraatio | 5 |
@@ -36,15 +36,33 @@ Reitin tieviiva haetaan reitityspalvelusta kerran, kun reitti tallennetaan. Sen 
 - Yli 72 tuntia vanhat hinnat jätetään oletuksena pois.
 - Asemat, hinnat ja haku vaativat kirjautumisen. Jokainen näkee vain omat reittinsä.
 
+## Edge Functions
+
+| Funktio | Käyttö | Kuka voi kutsua |
+| --- | --- | --- |
+| `route-search` | Uusi matka: yksi reitityskutsu, hinnat reitin varrelta ja halvimmat asemat. Voi samalla tallentaa reitin. | Kirjautunut käyttäjä, oletuksena 20 hakua päivässä |
+| `sync-prices` | Päivittää hinnat tallennettujen reittien varrelta ja poistaa yli 30 päivää vanhat tiedot | Ajastettu työ omalla salaisuudella |
+
+Reitit tulevat [OpenRouteServicestä](https://openrouteservice.org) (© openrouteservice.org by HeiGIT, karttatiedot © OpenStreetMap-tekijät).
+
+### Hintalähteet
+
+Hintalähde toteuttaa `PriceProvider`-rajapinnan (`supabase/functions/_shared/types.ts`) ja valitaan muuttujalla `PRICE_PROVIDER`. Nyt mukana on `here` (HERE Fuel Prices API v3). Arviohinnat jätetään pois.
+
+HEREn Suomen kattavuutta ei ole vielä varmistettu. Sen voi tarkistaa [HERE-tarkistus-työllä](https://github.com/PilcQ/Reittitankkaus/actions/workflows/check-here.yml), kun repossa on salaisuus `HERE_API_KEY`.
+
 ## Kehitys
 
 Tarvitset Node.js 22:n ja Dockerin.
 
 ```bash
 npm install
-npm run db:start   # käynnistää tietokannan ja ajaa migraatiot
+cp supabase/functions/.env.example supabase/functions/.env   # lisää omat avaimet
+npx supabase start         # käynnistää Supabasen ja ajaa migraatiot
 npm run db:lint
 npm run db:test
+npm run functions:check
+npm run functions:test
 ```
 
 ## Käyttöönotto Supabasessa
@@ -53,9 +71,11 @@ npm run db:test
 npx supabase login
 npx supabase link --project-ref <projektin tunnus>
 npx supabase db push --remote
+npx supabase secrets set --remote HERE_API_KEY=... ORS_API_KEY=... SYNC_PRICES_SECRET=...
+npx supabase functions deploy --remote
 ```
 
-Lisää sitten repon asetuksiin (Settings > Secrets and variables > Actions) muuttujat `SUPABASE_URL` ja `SUPABASE_PUBLISHABLE_KEY`. Ajastettu työ ohitetaan, kunnes ne on asetettu.
+Lisää sitten repon asetuksiin (Settings > Secrets and variables > Actions) muuttujat `SUPABASE_URL` ja `SUPABASE_PUBLISHABLE_KEY`. Ajastettu työ ohitetaan, kunnes ne on asetettu. Hintojen haku alkaa, kun lisäät myös salaisuuden `SYNC_PRICES_SECRET` ja muuttujan `PRICE_SYNC_ENABLED` arvolla `true`. Jokainen haku voi maksaa hintalähteessä.
 
 ## Tuki
 
