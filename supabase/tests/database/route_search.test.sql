@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(29);
+select plan(31);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000000001', 'a@test.example'),
@@ -48,19 +48,26 @@ set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
 
 select results_eq(
   $$ select name from public.get_cheapest_along_route('10000000-0000-0000-0000-000000000001') $$,
-  $$ values ('Halvin'), ('Lähellä') $$,
-  'Halvin ensin; kaukainen, vanha ja suljettu jäävät pois');
+  $$ values ('Halvin'), ('Lähellä'), ('Vanha hinta'), ('Vain diesel') $$,
+  'Halvin ensin, hinnattomat lopussa; kaukainen ja suljettu jäävät pois');
 select results_eq(
-  $$ select name from public.get_cheapest_along_route('10000000-0000-0000-0000-000000000001', 'Diesel') $$,
+  $$ select name from public.get_cheapest_along_route('10000000-0000-0000-0000-000000000001', 'Diesel') where price_eur is not null $$,
   $$ values ('Vain diesel') $$, 'Polttoaine voidaan vaihtaa');
 select results_eq(
-  $$ select name from public.get_cheapest_along_route('10000000-0000-0000-0000-000000000001', p_max_detour_km => 15) $$,
+  $$ select name from public.get_cheapest_along_route('10000000-0000-0000-0000-000000000001', p_max_detour_km => 15) where price_eur is not null $$,
   $$ values ('Kaukana'), ('Halvin'), ('Lähellä') $$, 'Suurempi poikkeama tuo kaukaisen aseman mukaan');
 select is_empty(
-  $$ select 1 from public.get_cheapest_along_route('10000000-0000-0000-0000-000000000001', p_max_detour_km => 0.5) $$,
-  'Pieni poikkeama rajaa kaikki pois');
+  $$ select 1 from public.get_cheapest_along_route('10000000-0000-0000-0000-000000000001', p_max_detour_km => 0.5) where price_eur is not null $$,
+  'Pieni poikkeama rajaa hinnalliset pois');
 select results_eq(
-  $$ select name from public.get_cheapest_along_route('10000000-0000-0000-0000-000000000001', p_max_price_age_hours => 1000) $$,
+  $$ select provider_station_id, price_eur, reported_at from public.get_cheapest_along_route('10000000-0000-0000-0000-000000000001', p_max_detour_km => 0.5) $$,
+  $$ values ('stale', null::numeric, null::timestamptz), ('diesel', null, null) $$,
+  'Hinnattoman aseman hinta ja aika ovat tyhjiä, ja lähteen tunnus on mukana');
+select results_eq(
+  $$ select name from public.get_cheapest_along_route('10000000-0000-0000-0000-000000000001', p_limit => 2) $$,
+  $$ values ('Halvin'), ('Lähellä') $$, 'Hinnalliset mahtuvat rajaan ennen hinnattomia');
+select results_eq(
+  $$ select name from public.get_cheapest_along_route('10000000-0000-0000-0000-000000000001', p_max_price_age_hours => 1000) where price_eur is not null $$,
   $$ values ('Vanha hinta'), ('Halvin'), ('Lähellä') $$, 'Hinnan ikäraja toimii');
 select is((select count(*)::int from public.get_cheapest_along_route('10000000-0000-0000-0000-000000000001', p_limit => 1)),
   1, 'Tulosten määrä rajautuu');
@@ -72,7 +79,7 @@ select ok((select abs(route_fraction - 0.8) < 0.01
   'Sijainti reitillä on noin 80 %');
 select results_eq(
   $$ select name from public.get_cheapest_along_line(
-       '{"type":"LineString","coordinates":[[24,60.7],[24.5,60.7]]}', '95E10') $$,
+       '{"type":"LineString","coordinates":[[24,60.7],[24.5,60.7]]}', '95E10') where price_eur is not null $$,
   $$ values ('Lähellä') $$, 'Kertaluonteinen viiva toimii');
 select throws_ok(
   $$ select * from public.get_cheapest_along_line('{"type":"Point","coordinates":[24,60.7]}', '95E10') $$,

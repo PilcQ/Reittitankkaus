@@ -28,12 +28,12 @@ Reitin tieviiva haetaan reitityspalvelusta kerran, kun reitti tallennetaan. Sen 
 
 | Funktio | Käyttö |
 | --- | --- |
-| `get_cheapest_along_route` | Halvimmat asemat tallennetun reitin varrelta |
+| `get_cheapest_along_route` | Halvimmat asemat tallennetun reitin varrelta, lopussa asemat ilman tuoretta hintaa |
 | `get_cheapest_along_line` | Sama kertaluonteiselle matkalle, viiva annetaan GeoJSON-muodossa |
 | `keepalive` | Kevyt kysely, joka pitää ilmaisprojektin hereillä |
 
 - Poikkeama mitataan linnuntietä reitiltä asemalle yhteen suuntaan. Todellinen lisämatka on yleensä pidempi.
-- Yli 30 päivää vanhat hinnat jätetään oletuksena pois.
+- Yli 30 päivää vanhat hinnat jätetään oletuksena pois. Asema näkyy silloin ilman hintaa.
 - Asemat, hinnat ja haku vaativat kirjautumisen. Jokainen näkee vain omat reittinsä.
 
 ## Edge Functions

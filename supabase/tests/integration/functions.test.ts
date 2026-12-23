@@ -88,7 +88,7 @@ Deno.test("Edge Functions", async (t) => {
     const text = await res.text();
     assertEquals(res.status, 200, text);
     const body = JSON.parse(text);
-    assertEquals(body.stations.map((s: { name: string }) => s.name), ["Halpa", "Kallis"]);
+    assertEquals(body.stations.map((s: { name: string }) => s.name), ["Halpa", "Kallis", "Hinnaton"]);
     assertEquals(routings, 1);
     routeId = body.saved_route_id;
     assert(routeId);
