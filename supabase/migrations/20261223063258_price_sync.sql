@@ -1,7 +1,7 @@
 -- Hintojen synkronointi: eräpäivitys, vanhentuneiden poisto ja hakujen päiväraja.
 -- Kaikki funktiot ovat vain palvelimen (service_role) käytössä.
 
--- Milloin aseman tiedot viimeksi haettiin lähteestä. HEREn ehdot rajaavat säilytyksen 30 päivään.
+-- Milloin aseman tiedot viimeksi haettiin lähteestä.
 alter table public.stations add column fetched_at timestamptz not null default now();
 
 create index stations_fetched_at_idx on public.stations (fetched_at);
@@ -81,21 +81,7 @@ begin
 end;
 $$;
 
--- Tallennetut reitit, joiden varrelta hinnat haetaan. Oletusreitit ensin.
-create function public.get_routes_to_sync(p_limit integer default 50)
-returns table (route_id uuid, line jsonb, max_detour_km numeric)
-language sql
-stable
-security invoker
-set search_path = ''
-as $$
-  select r.id, extensions.st_asgeojson(r.route)::jsonb, r.max_detour_km
-  from public.saved_routes r
-  order by r.is_default desc, r.updated_at desc, r.id
-  limit least(greatest(coalesce(p_limit, 50), 1), 500);
-$$;
-
--- Käyttäjän uusien matkojen määrä päivässä. Jokainen haku voi maksaa hintalähteessä.
+-- Käyttäjän uusien matkojen määrä päivässä. Rajaa reitityspalvelun kiintiön käyttöä.
 create table public.route_search_usage (
   user_id uuid not null references auth.users (id) on delete cascade,
   day date not null,
@@ -131,13 +117,11 @@ $$;
 revoke execute on function
   public.upsert_station_prices(text, jsonb),
   public.delete_expired_stations(integer),
-  public.get_routes_to_sync(integer),
   public.consume_route_search(uuid, integer)
 from public, anon, authenticated;
 
 grant execute on function
   public.upsert_station_prices(text, jsonb),
   public.delete_expired_stations(integer),
-  public.get_routes_to_sync(integer),
   public.consume_route_search(uuid, integer)
 to service_role;

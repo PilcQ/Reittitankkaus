@@ -155,11 +155,12 @@ create function public.get_cheapest_along_line(
   p_line jsonb,
   p_fuel_type public.fuel_type,
   p_max_detour_km numeric default 2,
-  p_max_price_age_hours integer default 72,
+  p_max_price_age_hours integer default 720,
   p_limit integer default 20
 )
 returns table (
   station_id bigint,
+  provider_station_id text,
   name text,
   brand text,
   address text,
@@ -200,6 +201,7 @@ begin
   return query
   select
     s.id,
+    s.provider_station_id,
     s.name,
     s.brand,
     s.address,
@@ -213,28 +215,30 @@ begin
       v_line_m, extensions.st_transform(s.location::extensions.geometry, 3067)
     )
   from public.stations s
-  join public.fuel_prices fp on fp.station_id = s.id
-  where s.is_active
+  left join public.fuel_prices fp
+    on fp.station_id = s.id
     and fp.fuel_type = p_fuel_type
-    and fp.reported_at >= now() - make_interval(hours => coalesce(p_max_price_age_hours, 72))
+    and fp.reported_at >= now() - make_interval(hours => coalesce(p_max_price_age_hours, 720))
+  where s.is_active
     and extensions.st_dwithin(s.location, v_geog, (p_max_detour_km * 1000)::double precision)
-  order by fp.price_eur, distance_m, s.id
+  order by fp.price_eur nulls last, distance_m, s.id
   limit least(greatest(coalesce(p_limit, 20), 1), 100);
 end;
 $$;
 comment on function public.get_cheapest_along_line is
-  'Halvimmat asemat viivan varrelta. Etäisyys on linnuntietä yhteen suuntaan, ei todellinen lisäajomatka.';
+  'Halvimmat asemat viivan varrelta. Lopussa ovat asemat, joilla ei ole tuoretta hintaa (price_eur on null). Etäisyys on linnuntietä yhteen suuntaan, ei todellinen lisäajomatka.';
 
 -- Tallennettu reitti: viiva luetaan taulusta, reitityspalvelua ei kutsuta. RLS rajaa omiin reitteihin.
 create function public.get_cheapest_along_route(
   p_route_id uuid,
   p_fuel_type public.fuel_type default null,
   p_max_detour_km numeric default null,
-  p_max_price_age_hours integer default 72,
+  p_max_price_age_hours integer default 720,
   p_limit integer default 20
 )
 returns table (
   station_id bigint,
+  provider_station_id text,
   name text,
   brand text,
   address text,

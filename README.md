@@ -28,28 +28,30 @@ Reitin tieviiva haetaan reitityspalvelusta kerran, kun reitti tallennetaan. Sen 
 
 | Funktio | Käyttö |
 | --- | --- |
-| `get_cheapest_along_route` | Halvimmat asemat tallennetun reitin varrelta |
+| `get_cheapest_along_route` | Halvimmat asemat tallennetun reitin varrelta, lopussa asemat ilman tuoretta hintaa |
 | `get_cheapest_along_line` | Sama kertaluonteiselle matkalle, viiva annetaan GeoJSON-muodossa |
 | `keepalive` | Kevyt kysely, joka pitää ilmaisprojektin hereillä |
 
 - Poikkeama mitataan linnuntietä reitiltä asemalle yhteen suuntaan. Todellinen lisämatka on yleensä pidempi.
-- Yli 72 tuntia vanhat hinnat jätetään oletuksena pois.
+- Yli 30 päivää vanhat hinnat jätetään oletuksena pois. Asema näkyy silloin ilman hintaa.
 - Asemat, hinnat ja haku vaativat kirjautumisen. Jokainen näkee vain omat reittinsä.
 
 ## Edge Functions
 
 | Funktio | Käyttö | Kuka voi kutsua |
 | --- | --- | --- |
-| `route-search` | Uusi matka: yksi reitityskutsu, hinnat reitin varrelta ja halvimmat asemat. Voi samalla tallentaa reitin. | Kirjautunut käyttäjä, oletuksena 20 hakua päivässä |
-| `sync-prices` | Päivittää hinnat tallennettujen reittien varrelta ja poistaa yli 30 päivää vanhat tiedot | Ajastettu työ omalla salaisuudella |
+| `route-search` | Uusi matka: yksi reitityskutsu ja halvimmat asemat reitin varrelta. Voi samalla tallentaa reitin. | Kirjautunut käyttäjä, oletuksena 20 hakua päivässä |
+| `sync-prices` | Hakee kaikki asemat ja hinnat kerran tunnissa | Ajastettu työ omalla salaisuudella |
 
 Reitit tulevat [OpenRouteServicestä](https://openrouteservice.org) (© openrouteservice.org by HeiGIT, karttatiedot © OpenStreetMap-tekijät).
 
-### Hintalähteet
+### Hintalähde
 
-Hintalähde toteuttaa `PriceProvider`-rajapinnan (`supabase/functions/_shared/types.ts`) ja valitaan muuttujalla `PRICE_PROVIDER`. Nyt mukana on `here` (HERE Fuel Prices API v3). Arviohinnat jätetään pois.
+Hinnat: [Litrahinta.net](https://litrahinta.net). Asematiedot © [OpenStreetMapin tekijät](https://www.openstreetmap.org/copyright) (ODbL).
 
-HEREn Suomen kattavuutta ei ole vielä varmistettu. Sen voi tarkistaa [HERE-tarkistus-työllä](https://github.com/PilcQ/Reittitankkaus/actions/workflows/check-here.yml), kun repossa on salaisuus `HERE_API_KEY`.
+Hinnat ovat käyttäjien ilmoittamia, eikä niiden oikeellisuutta taata. Kaikilla asemilla ei ole hintaa.
+
+Lähteen voi vaihtaa toteuttamalla `PriceProvider`-rajapinnan (`supabase/functions/_shared/types.ts`) ja valitsemalla sen muuttujalla `PRICE_PROVIDER`.
 
 ## Kehitys
 
@@ -57,7 +59,7 @@ Tarvitset Node.js 22:n ja Dockerin.
 
 ```bash
 npm install
-cp supabase/functions/.env.example supabase/functions/.env   # lisää omat avaimet
+cp supabase/functions/.env.example supabase/functions/.env   # lisää oma ORS-avain
 npx supabase start         # käynnistää Supabasen ja ajaa migraatiot
 npm run db:lint
 npm run db:test
@@ -74,11 +76,11 @@ npm run card:test
 npx supabase login
 npx supabase link --project-ref <projektin tunnus>
 npx supabase db push --remote
-npx supabase secrets set --remote HERE_API_KEY=... ORS_API_KEY=... SYNC_PRICES_SECRET=...
+npx supabase secrets set --remote ORS_API_KEY=... SYNC_PRICES_SECRET=...
 npx supabase functions deploy --remote
 ```
 
-Lisää sitten repon asetuksiin (Settings > Secrets and variables > Actions) muuttujat `SUPABASE_URL` ja `SUPABASE_PUBLISHABLE_KEY`. Ajastettu työ ohitetaan, kunnes ne on asetettu. Hintojen haku alkaa, kun lisäät myös salaisuuden `SYNC_PRICES_SECRET` ja muuttujan `PRICE_SYNC_ENABLED` arvolla `true`. Jokainen haku voi maksaa hintalähteessä.
+Lisää sitten repon asetuksiin (Settings > Secrets and variables > Actions) muuttujat `SUPABASE_URL` ja `SUPABASE_PUBLISHABLE_KEY`. Ajastettu työ ohitetaan, kunnes ne on asetettu. Hintojen haku alkaa, kun lisäät myös salaisuuden `SYNC_PRICES_SECRET` ja muuttujan `PRICE_SYNC_ENABLED` arvolla `true`.
 
 ## Tuki
 

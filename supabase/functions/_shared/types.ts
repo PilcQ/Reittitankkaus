@@ -27,11 +27,11 @@ export interface StationPrices {
 export interface PriceProvider {
   /** Tallentuu stations.provider-sarakkeeseen. */
   readonly id: string;
-  /** Asemat, jotka ovat enintään radiusM metrin päässä viivasta. Saa palauttaa myös kauempana olevia. */
-  fetchAlongLine(line: Position[], radiusM: number): Promise<StationPrices[]>;
+  /** Kaikki lähteen asemat ja niiden viimeisimmät hinnat. Asemalla ei tarvitse olla hintaa. */
+  fetchStations(): Promise<StationPrices[]>;
 }
 
-/** Ulkoisen palvelun virhe. Viesti ei saa sisältää osoitetta, koska API-avain voi olla siinä. */
+/** Ulkoisen palvelun virhe. Viesti päätyy lokiin, joten siihen ei saa laittaa avaimia. */
 export class UpstreamError extends Error {
   constructor(readonly service: string, readonly status: number, message: string) {
     super(message);

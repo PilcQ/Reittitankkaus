@@ -1,13 +1,6 @@
 import { withSupabase } from "@supabase/server";
 import { createPriceProvider, requireEnv } from "../_shared/providers.ts";
 import { secretsMatch } from "../_shared/request.ts";
-import type { Position } from "../_shared/types.ts";
-
-interface RouteRow {
-  route_id: string;
-  line: { coordinates: Position[] };
-  max_detour_km: number;
-}
 
 // Ajastettu työ kutsuu tätä. Oma salaisuus antaa vain luvan synkronointiin,
 // toisin kuin Supabasen salainen avain, jolla pääsisi koko tietokantaan.
@@ -19,38 +12,28 @@ export default {
     }
 
     const provider = createPriceProvider();
-    const db = ctx.supabaseAdmin;
+    let stations;
+    try {
+      stations = await provider.fetchStations();
+    } catch (error) {
+      console.error("Hintojen haku epäonnistui", (error as Error).message);
+      return Response.json({ error: "Hintalähde ei vastannut oikein" }, { status: 502 });
+    }
 
-    // Vanhentuneet poistetaan ensin, jotta säilytysraja pitää, vaikka haku epäonnistuisi.
-    const expired = await db.rpc("delete_expired_stations");
+    const saved = await ctx.supabaseAdmin.rpc("upsert_station_prices", {
+      p_provider: provider.id,
+      p_stations: stations,
+    }).single<{ station_count: number; price_count: number }>();
+    if (saved.error) throw saved.error;
+
+    // Lähteestä poistuneet asemat siivotaan vasta onnistuneen haun jälkeen.
+    const expired = await ctx.supabaseAdmin.rpc("delete_expired_stations");
     if (expired.error) throw expired.error;
 
-    const routes = await db.rpc("get_routes_to_sync", {
-      p_limit: Number(Deno.env.get("SYNC_MAX_ROUTES") ?? 50),
+    return Response.json({
+      stations: saved.data.station_count,
+      prices: saved.data.price_count,
+      expired: expired.data,
     });
-    if (routes.error) throw routes.error;
-
-    const result = { routes: 0, failed: 0, stations: 0, prices: 0, expired: expired.data };
-    for (const route of routes.data as RouteRow[]) {
-      try {
-        const stations = await provider.fetchAlongLine(
-          route.line.coordinates,
-          Number(route.max_detour_km) * 1000,
-        );
-        const saved = await db.rpc("upsert_station_prices", {
-          p_provider: provider.id,
-          p_stations: stations,
-        }).single<{ station_count: number; price_count: number }>();
-        if (saved.error) throw saved.error;
-        result.routes++;
-        result.stations += saved.data.station_count;
-        result.prices += saved.data.price_count;
-      } catch (error) {
-        // Yhden reitin virhe ei estä muita.
-        result.failed++;
-        console.error("Reitin synkronointi epäonnistui", (error as Error).message);
-      }
-    }
-    return Response.json(result, { status: result.failed > 0 ? 502 : 200 });
   }),
 };

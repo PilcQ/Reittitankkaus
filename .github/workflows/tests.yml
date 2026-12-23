@@ -54,8 +54,7 @@ jobs:
       - name: Testiasetukset
         run: |
           cat > supabase/functions/.env <<EOF
-          HERE_API_KEY=test
-          HERE_BASE_URL=http://host.docker.internal:9099/here
+          LITRAHINTA_BASE_URL=http://host.docker.internal:9099
           ORS_API_KEY=test
           ORS_BASE_URL=http://host.docker.internal:9099/ors
           SYNC_PRICES_SECRET=$SYNC_PRICES_SECRET

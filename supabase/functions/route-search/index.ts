@@ -1,6 +1,6 @@
 import { withSupabase } from "@supabase/server";
 import { OpenRouteService, RouteNotFoundError } from "../_shared/ors.ts";
-import { createPriceProvider, requireEnv } from "../_shared/providers.ts";
+import { requireEnv } from "../_shared/providers.ts";
 import { parseRouteSearch, type RouteSearchInput } from "../_shared/request.ts";
 import { InputError, type Position, UpstreamError } from "../_shared/types.ts";
 
@@ -10,7 +10,7 @@ const lineString = (line: Position[]) =>
 
 const fail = (status: number, error: string) => Response.json({ error }, { status });
 
-// Uusi matka: yksi reitityskutsu, hinnat reitin varrelta ja halvimmat asemat.
+// Uusi matka: yksi reitityskutsu ja halvimmat asemat tietokannasta. Hinnat päivittää sync-prices.
 // Tallennettu reitti ei tarvitse tätä, vaan kutsuu suoraan get_cheapest_along_route-funktiota.
 export default {
   fetch: withSupabase({ auth: "user" }, async (req, ctx) => {
@@ -64,21 +64,6 @@ export default {
       savedRouteId = saved.data.id;
     }
 
-    // Jos hintalähde ei vastaa, näytetään tietokannassa jo olevat hinnat.
-    let pricesUpdated = false;
-    try {
-      const provider = createPriceProvider();
-      const stations = await provider.fetchAlongLine(route.line, input.maxDetourKm * 1000);
-      const saved = await ctx.supabaseAdmin.rpc("upsert_station_prices", {
-        p_provider: provider.id,
-        p_stations: stations,
-      });
-      if (saved.error) throw saved.error;
-      pricesUpdated = true;
-    } catch (error) {
-      console.error("Hintojen haku epäonnistui", (error as Error).message);
-    }
-
     const line = { type: "LineString", coordinates: route.line };
     const cheapest = await ctx.supabase.rpc("get_cheapest_along_line", {
       p_line: line,
@@ -90,7 +75,6 @@ export default {
     return Response.json({
       route: { line, distance_m: route.distance_m, duration_s: route.duration_s },
       saved_route_id: savedRouteId,
-      prices_updated: pricesUpdated,
       stations: cheapest.data,
     });
   }),
