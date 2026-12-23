@@ -77,7 +77,7 @@ npx supabase secrets set --remote ORS_API_KEY=... SYNC_PRICES_SECRET=...
 npx supabase functions deploy --remote
 ```
 
-Lisää sitten repon asetuksiin (Settings > Secrets and variables > Actions) muuttujat `SUPABASE_URL` ja `SUPABASE_PUBLISHABLE_KEY`. Ajastettu työ ohitetaan, kunnes ne on asetettu. Hintojen haku alkaa, kun lisäät myös salaisuuden `SYNC_PRICES_SECRET` ja muuttujan `PRICE_SYNC_ENABLED` arvolla `true`.
+Vaihda sitten oman projektisi osoite, julkaistava avain ja repon nimi tiedostoon `.github/workflows/supabase-cron.yml`, ja lisää repon asetuksiin (Settings > Secrets and variables > Actions) sama `SYNC_PRICES_SECRET`. Ajastettu työ hakee hinnat kerran tunnissa.
 
 ## Tuki
 
