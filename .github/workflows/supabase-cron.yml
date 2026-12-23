@@ -2,13 +2,9 @@ name: Supabase cron
 
 # Pitää Supabasen ilmaisprojektin hereillä ja käynnistää hintojen haun.
 #
-# Asetukset (Settings > Secrets and variables > Actions):
-#   vars.SUPABASE_URL                 esim. https://xxxx.supabase.co
-#   vars.SUPABASE_PUBLISHABLE_KEY     julkaistava avain (sb_publishable_...)
-#   vars.PRICE_SYNC_ENABLED           "true", kun sync-prices on julkaistu
+# Osoite ja julkaistava avain ovat julkisia. Haarautetussa repossa vaihda ne ja repon nimi omiisi.
+# Ainoa salaisuus (Settings > Secrets and variables > Actions):
 #   secrets.SYNC_PRICES_SECRET        sama salaisuus kuin sync-prices-funktiolla
-#
-# Työt ohitetaan, kunnes muuttujat on asetettu.
 
 on:
   schedule:
@@ -17,18 +13,19 @@ on:
 
 permissions: {}
 
+env:
+  SUPABASE_URL: https://dabilhjqqqovztfprepy.supabase.co
+  SUPABASE_KEY: sb_publishable_gvaJo2ii3FrQzi3WcI9Ktg_3kkqLPkj
+
 concurrency:
   group: supabase-cron
 
 jobs:
   keepalive:
     name: Hereilläpito
-    if: vars.SUPABASE_URL != ''
+    if: github.repository == 'PilcQ/Reittitankkaus'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    env:
-      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-      SUPABASE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
     steps:
       - name: Tee kysely tietokantaan
         run: |
@@ -42,12 +39,9 @@ jobs:
   sync-prices:
     name: Hintojen synkronointi
     needs: keepalive
-    if: vars.PRICE_SYNC_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-      SUPABASE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
       SYNC_SECRET: ${{ secrets.SYNC_PRICES_SECRET }}
     steps:
       - name: Kutsu sync-prices-funktiota
