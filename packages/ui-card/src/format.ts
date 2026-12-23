@@ -5,6 +5,18 @@ export interface CardLocale {
   numberLocale?: string;
 }
 
+export type Freshness = "fresh" | "aging" | "old";
+
+const DAY_MS = 24 * 3_600_000;
+export const FRESH_DAYS = 3;
+export const AGING_DAYS = 7;
+
+/** Hinnan tuoreus: alle 3 päivää, 3–7 päivää tai sitä vanhempi. */
+export function freshness(iso: string, now = Date.now()): Freshness {
+  const days = (now - Date.parse(iso)) / DAY_MS;
+  return days < FRESH_DAYS ? "fresh" : days <= AGING_DAYS ? "aging" : "old";
+}
+
 export interface PriceParts {
   /** Hinta ilman viimeistä desimaalia, esim. "1,84". */
   main: string;

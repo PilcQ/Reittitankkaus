@@ -34,7 +34,7 @@ Oman kartan voi antaa kortille paikkaan `slot="map"`. Tapahtuma `results-change`
 - Aluksi näytetään oletusreitti. Jos sitä ei ole, näytetään viimeisin haku, ja muuten uuden matkan lomake.
 - Viimeisin haku tallennetaan vain laitteelle (`localStorage`).
 - Vain uusi matka (`planTrip`) kutsuu reitityspalvelua. Polttoaineen tai etäisyyden vaihto käyttää jo haettua tieviivaa.
-- Kortti näyttää aina hintojen lähteen (`priceSource`) ja jokaisen hinnan iän. Yli kolme päivää vanha ikä lihavoidaan.
+- Kortti näyttää aina hintojen lähteen (`priceSource`) ja jokaisen hinnan iän. Iän edessä on väri: vihreä alle 3 päivää, oranssi 3–7 päivää ja punainen yli 7 päivää.
 - Asemat ilman hintaa näkyvät omana listanaan. Kun lähteellä on `reportUrl`, asemilla on linkki hinnan ilmoittamiseen. `LITRAHINTA` on valmis lähde oikeille adaptereille.
 - Jos hintoja on alle kolme, kortti kertoo siitä ja tarjoaa hakua suurimmalta etäisyydeltä.
 - Adapteri ilmoittaa odotetut virheet `AdapterError`-luokalla, ja kortti näyttää niille oman tekstin.

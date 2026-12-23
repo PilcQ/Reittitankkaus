@@ -1,4 +1,5 @@
 import type { AdapterErrorCode } from "./adapter.ts";
+import type { Freshness } from "./format.ts";
 
 const fi = {
   newTrip: "Uusi matka",
@@ -38,6 +39,11 @@ const fi = {
   reported: (age: string) => `Hinta ilmoitettu ${age}`,
   unpriced: (n: number) => `Asemat ilman hintaa (${n})`,
   prices: "Hinnat:",
+  ageLegend: (fresh: number, aging: number): [Freshness, string][] => [
+    ["fresh", `alle ${fresh} pv`],
+    ["aging", `${fresh}–${aging} pv`],
+    ["old", `yli ${aging} pv`],
+  ],
   widen: (km: string) => `Hae ${km} säteeltä`,
   result: (n: number, name: string, price: string) =>
     `${n === 1 ? "1 asema" : `${n} asemaa`}. Halvin ${name}, ${price} euroa litralta.`,
@@ -110,6 +116,11 @@ const en: Strings = {
   reported: (age) => `Price reported ${age}`,
   unpriced: (n) => `Stations without a price (${n})`,
   prices: "Prices:",
+  ageLegend: (fresh, aging) => [
+    ["fresh", `under ${fresh} days`],
+    ["aging", `${fresh}–${aging} days`],
+    ["old", `over ${aging} days`],
+  ],
   widen: (km) => `Search within ${km}`,
   result: (n, name, price) =>
     `${n === 1 ? "1 station" : `${n} stations`}. Cheapest is ${name}, ${price} euros per litre.`,

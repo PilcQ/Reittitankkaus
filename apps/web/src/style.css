@@ -131,13 +131,38 @@ fuel-route-sign-in {
   stroke: #0a4c9b;
 }
 
+/* Hinnan tuoreus, samat värit kuin kortissa. */
+.fresh {
+  --freshness: light-dark(#1a7f37, #4ac26b);
+}
+.aging {
+  --freshness: light-dark(#e07b00, #f5a742);
+}
+.old {
+  --freshness: light-dark(#c8281e, #ff6b61);
+}
+.station-pin:not(.no-price) span::before,
+.popup-age::before {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--freshness);
+}
+
 .station-pin {
+  /* Hintalappu on vaalea myös tummassa teemassa. */
+  color-scheme: light;
   display: grid;
   place-items: center;
 
   span {
-    display: grid;
-    place-items: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     width: 100%;
     height: 24px;
     border: 2px solid #0a4c9b;
@@ -154,6 +179,11 @@ fuel-route-sign-in {
     background: #0a4c9b;
     box-shadow: 0 0 0 1px #0a4c9b, 0 2px 6px rgb(0 0 0 / 0.4);
     color: #fff;
+
+    &::before {
+      box-shadow: 0 0 0 2px #fff;
+      margin-right: 7px;
+    }
   }
   &.no-price span {
     width: 14px;

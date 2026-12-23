@@ -243,7 +243,7 @@ describe("harvat hinnat", () => {
     const card = await openSparse();
     button(card, "Hae 10 km säteeltä").click();
     await vi.waitFor(() => expect(signName(card)).toBe("Tervolan Huolto"));
-    expect(text($(card, ".sign .old"))).toBe("Hinta ilmoitettu 10 pv sitten");
+    expect(text($(card, ".sign .age.old"))).toBe("Hinta ilmoitettu 10 pv sitten");
   });
 
   it("ei väitä ainoaa hintaa halvimmaksi", async () => {

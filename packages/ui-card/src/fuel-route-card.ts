@@ -1,7 +1,7 @@
 import { css, html, LitElement, nothing, type PropertyValues, svg } from "lit";
 import { property, query, state } from "lit/decorators.js";
 import { AdapterError, type FuelRouteAdapter } from "./adapter.ts";
-import { type CardLocale, Formatter } from "./format.ts";
+import { AGING_DAYS, type CardLocale, Formatter, FRESH_DAYS, freshness } from "./format.ts";
 import { type Strings, strings } from "./i18n.ts";
 import { clearLastSearch, loadLastSearch, storeLastSearch } from "./last-search.ts";
 import { field, theme } from "./styles.ts";
@@ -23,7 +23,6 @@ const VISIBLE_STATIONS = 5;
 /** Tätä harvemmasta tuloksesta kerrotaan ja tarjotaan laajempaa hakua. */
 const FEW_STATIONS = 3;
 const DEFAULT_DETOUR_KM = 2;
-const OLD_PRICE_MS = 3 * 24 * 3_600_000;
 
 type View =
   | { kind: "loading" }
@@ -407,11 +406,44 @@ export class FuelRouteCard extends LitElement {
         font-weight: 600;
         font-variant-numeric: tabular-nums;
       }
-      .muted .old {
-        color: var(--ink);
+      /* Tuoreus näkyy värinä, ja ikä on aina myös tekstinä. */
+      .age {
+        white-space: nowrap;
+      }
+      .age::before {
+        content: "";
+        display: inline-block;
+        width: 0.7em;
+        height: 0.7em;
+        margin-inline-end: 0.4em;
+        border-radius: 50%;
+        background: var(--freshness);
+      }
+      .fresh {
+        --freshness: light-dark(#1a7f37, #4ac26b);
+      }
+      .aging {
+        --freshness: light-dark(#e07b00, #f5a742);
       }
       .old {
+        --freshness: light-dark(#c8281e, #ff6b61);
+      }
+      /* Kyltti on aina sininen, joten merkki tarvitsee valkoisen pohjan. */
+      .sign .age {
+        color-scheme: light;
+        justify-self: start;
+        margin-bottom: 4px;
+        padding: 2px 10px;
+        border-radius: 6px;
+        background: #fff;
+        color: #17191c;
         font-weight: 600;
+        white-space: normal;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 12px;
       }
 
       .note {
@@ -1153,10 +1185,6 @@ export class FuelRouteCard extends LitElement {
       : this.t.fromRoute(this.f.distance(station.distance_from_route_m));
   }
 
-  private isOld(station: PricedStation): boolean {
-    return Date.now() - Date.parse(station.reported_at) > OLD_PRICE_MS;
-  }
-
   private renderSign(station: PricedStation, cheapest: PricedStation) {
     const { t, f } = this;
     const { distance_m } = this.summary;
@@ -1185,7 +1213,7 @@ export class FuelRouteCard extends LitElement {
             </p>
           </div>
           <div class="sign-facts">
-            <p class=${this.isOld(station) ? "old" : ""}>${t.reported(f.age(station.reported_at))}</p>
+            <p class="age ${freshness(station.reported_at)}">${t.reported(f.age(station.reported_at))}</p>
             <p>${where}</p>
             ${comparison ? html`<p>${comparison}</p>` : nothing}
           </div>
@@ -1234,9 +1262,8 @@ export class FuelRouteCard extends LitElement {
       <div>
         <h3 class="label">${t.stations}</h3>
         <ol>
-          ${visible.map((s) => {
-            const old = this.isOld(s);
-            return html`<li>
+          ${visible.map((s) =>
+            html`<li>
               <button
                 class="station"
                 type="button"
@@ -1246,12 +1273,12 @@ export class FuelRouteCard extends LitElement {
                 <span>
                   <strong>${s.name}</strong>
                   <span class="muted">${s.city ? `${s.city}, ` : ""}${this.fromRoute(s)},
-                    <span class="together ${old ? "old" : ""}">${f.age(s.reported_at)}</span></span>
+                    <span class="age ${freshness(s.reported_at)}">${f.age(s.reported_at)}</span></span>
                 </span>
                 <span class="amount">${this.renderPrice(s.price_eur)}</span>
               </button>
-            </li>`;
-          })}
+            </li>`
+          )}
         </ol>
         ${this.renderMore(stations.length, this.showAll, () => (this.showAll = !this.showAll))}
       </div>
@@ -1265,6 +1292,9 @@ export class FuelRouteCard extends LitElement {
       <footer>
         ${isDemo ? html`<p>${t.demo}</p>` : nothing}
         <p>${t.prices} ${this.renderSource()}</p>
+        <p class="legend">${t.ageLegend(FRESH_DAYS, AGING_DAYS).map(([kind, label]) =>
+          html`<span class="age ${kind}">${label}</span>`
+        )}</p>
         <p>${t.distanceNote}</p>
         ${attributions.length
           ? html`<p>${attributions.map(({ label, url }, i) =>
