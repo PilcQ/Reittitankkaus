@@ -9,7 +9,7 @@
 
 Etsii matkan varrelta halvimman polttoaineen (95E10, 98E5 tai diesel) sallitun poikkeaman rajoissa. Tulossa Home Assistant -integraationa ja web-sovelluksena.
 
-> **Kehitysvaiheessa.** Valmiina ovat tietokanta, hintojen haku ja reititys. Asennettavaa integraatiota tai sovellusta ei vielä ole.
+> **Kehitysvaiheessa.** Valmiina ovat tietokanta, hintojen haku, reititys ja käyttöliittymäkortti testidatalla. Asennettavaa integraatiota tai sovellusta ei vielä ole.
 
 ## Rakenne
 
@@ -18,7 +18,7 @@ Etsii matkan varrelta halvimman polttoaineen (95E10, 98E5 tai diesel) sallitun p
 | `supabase/` | Tietokanta (PostGIS), käyttöoikeudet, reittihaku ja testit | 1 ✅ |
 | `.github/workflows/` | Testit, hereilläpito ja hintojen haun ajastus | 1 ✅ |
 | `supabase/functions/` | Hintojen haku ja reititys | 2 ✅ |
-| `packages/ui-card/` | Yhteinen `<fuel-route-card>` (Lit + TypeScript) | 3 |
+| `packages/ui-card/` | Yhteinen `<fuel-route-card>` (Lit + TypeScript), nyt testidatalla | 3 ✅ |
 | `apps/web/` | PWA-sovellus (Vite + Tailwind + Leaflet) | 4 |
 | `custom_components/reittitankkaus/` | Paikallinen Home Assistant -integraatio | 5 |
 
@@ -65,6 +65,9 @@ npm run db:lint
 npm run db:test
 npm run functions:check
 npm run functions:test
+npm run card:check
+npx playwright install chromium   # kerran ennen kortin testejä
+npm run card:test
 ```
 
 ## Käyttöönotto Supabasessa
