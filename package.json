@@ -22,7 +22,10 @@
     "card:build": "npm run build -w @reittitankkaus/ui-card",
     "web:check": "npm run check -w @reittitankkaus/web",
     "web:test": "npm test -w @reittitankkaus/web",
-    "web:build": "npm run build -w @reittitankkaus/web"
+    "web:build": "npm run build -w @reittitankkaus/web",
+    "ha-card:check": "npm run check -w @reittitankkaus/ha-card",
+    "ha-card:test": "npm test -w @reittitankkaus/ha-card",
+    "ha-card:build": "npm run build -w @reittitankkaus/ha-card"
   },
   "devDependencies": {
     "deno": "2.9.10",

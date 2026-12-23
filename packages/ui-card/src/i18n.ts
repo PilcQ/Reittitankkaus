@@ -68,6 +68,7 @@ const fi = {
   confirm: "Poista",
   welcome: "Minne olet menossa?",
   errors: {
+    api_key: "OpenRouteService-avain ei kelpaa. Vaihda se Reittitankkauksen asetuksista.",
     auth: "Kirjaudu sisään, niin näet hinnat.",
     location: "Sijaintia ei saatu. Salli sijainnin käyttö tai valitse lähtöpaikka.",
     network: "Yhteys ei toimi. Tarkista verkko.",
@@ -145,6 +146,7 @@ const en: Strings = {
   confirm: "Delete",
   welcome: "Where are you going?",
   errors: {
+    api_key: "The OpenRouteService key was not accepted. Change it in Reittitankkaus settings.",
     auth: "Sign in to see prices.",
     location: "Could not get your location. Allow location access or choose a starting point.",
     network: "No connection. Check your network.",

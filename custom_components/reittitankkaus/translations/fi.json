@@ -1,0 +1,227 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Lisää oma avain",
+        "description": "Tieviivat ja paikkahaku tulevat OpenRouteServicestä. Luo maksuton tunnus osoitteessa [account.heigit.org]({sign_up_url}) ja kopioi sieltä oma avaimesi (API key).",
+        "data": {
+          "api_key": "OpenRouteService-avain"
+        },
+        "data_description": {
+          "api_key": "Avain tallentuu vain Home Assistantiin."
+        }
+      },
+      "reconfigure": {
+        "title": "Vaihda avain",
+        "description": "Tieviivat ja paikkahaku tulevat OpenRouteServicestä. Luo maksuton tunnus osoitteessa [account.heigit.org]({sign_up_url}) ja kopioi sieltä oma avaimesi (API key).",
+        "data": {
+          "api_key": "OpenRouteService-avain"
+        },
+        "data_description": {
+          "api_key": "Avain tallentuu vain Home Assistantiin."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Avain ei enää kelpaa",
+        "description": "Tieviivat ja paikkahaku tulevat OpenRouteServicestä. Luo maksuton tunnus osoitteessa [account.heigit.org]({sign_up_url}) ja kopioi sieltä oma avaimesi (API key).",
+        "data": {
+          "api_key": "OpenRouteService-avain"
+        },
+        "data_description": {
+          "api_key": "Avain tallentuu vain Home Assistantiin."
+        }
+      }
+    },
+    "error": {
+      "api_key": "Avain ei kelpaa. Tarkista, että kopioit sen kokonaan.",
+      "unavailable": "Palvelu ei vastaa juuri nyt. Yritä hetken päästä uudelleen."
+    },
+    "abort": {
+      "reconfigure_successful": "Avain on vaihdettu.",
+      "reauth_successful": "Avain on vaihdettu.",
+      "single_instance_allowed": "Reittitankkaus on jo lisätty. Lisää uusi reitti integraation sivulta."
+    }
+  },
+  "config_subentries": {
+    "route": {
+      "initiate_flow": {
+        "user": "Lisää reitti",
+        "reconfigure": "Muokkaa reittiä"
+      },
+      "entry_type": "Reitti",
+      "step": {
+        "user": {
+          "title": "Uusi reitti",
+          "description": "Reitin tieviiva haetaan kerran, kun tallennat reitin.",
+          "data": {
+            "name": "Nimi",
+            "origin": "Mistä",
+            "destination": "Minne",
+            "fuel_type": "Polttoaine",
+            "max_detour_km": "Enintään reitiltä"
+          },
+          "data_description": {
+            "name": "Esimerkiksi Työmatka. Nimi näkyy kortilla ja sensoreissa.",
+            "origin": "Valitse alue tai kirjoita paikka tai osoite.",
+            "destination": "Valitse alue tai kirjoita paikka tai osoite.",
+            "fuel_type": "Polttoaine, jonka halvin hinta näkyy sensoreissa.",
+            "max_detour_km": "Kuinka kaukana reitistä asema saa olla. Etäisyys mitataan linnuntietä."
+          }
+        },
+        "reconfigure": {
+          "title": "Muokkaa reittiä",
+          "description": "Tieviiva haetaan uudelleen vain, jos vaihdat lähtöpaikan tai määränpään.",
+          "data": {
+            "name": "Nimi",
+            "origin": "Mistä",
+            "destination": "Minne",
+            "fuel_type": "Polttoaine",
+            "max_detour_km": "Enintään reitiltä"
+          },
+          "data_description": {
+            "name": "Esimerkiksi Työmatka. Nimi näkyy kortilla ja sensoreissa.",
+            "origin": "Valitse alue tai kirjoita paikka tai osoite.",
+            "destination": "Valitse alue tai kirjoita paikka tai osoite.",
+            "fuel_type": "Polttoaine, jonka halvin hinta näkyy sensoreissa.",
+            "max_detour_km": "Kuinka kaukana reitistä asema saa olla. Etäisyys mitataan linnuntietä."
+          }
+        },
+        "places": {
+          "title": "Valitse paikka",
+          "description": "Nimellä löytyi useita paikkoja.",
+          "data": {
+            "origin": "Mistä",
+            "destination": "Minne"
+          },
+          "data_description": {
+            "origin": "Valitse oikea lähtöpaikka.",
+            "destination": "Valitse oikea määränpää."
+          }
+        }
+      },
+      "error": {
+        "api_key": "OpenRouteService ei hyväksy avainta. Vaihda se integraation asetuksista.",
+        "unavailable": "Palvelu ei vastaa juuri nyt. Yritä hetken päästä uudelleen.",
+        "quota": "Avaimen päiväraja on täynnä. Yritä huomenna uudelleen.",
+        "route_not_found": "Reittiä ei löytynyt näiden paikkojen välille.",
+        "place_not_found": "Paikkaa ei löytynyt. Valitse alue listasta tai kirjoita paikan nimi ja kunta.",
+        "name_required": "Anna reitille nimi."
+      },
+      "abort": {
+        "reconfigure_successful": "Reitti on päivitetty."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "cheapest_price": {
+        "name": "Halvin hinta",
+        "state_attributes": {
+          "station": {
+            "name": "Asema"
+          },
+          "city": {
+            "name": "Paikkakunta"
+          },
+          "fuel_type": {
+            "name": "Polttoaine"
+          },
+          "distance_from_route_m": {
+            "name": "Etäisyys reitistä (m)"
+          },
+          "reported_at": {
+            "name": "Hinta ilmoitettu"
+          },
+          "navigation_url": {
+            "name": "Ajo-ohje"
+          },
+          "report_url": {
+            "name": "Ilmoita hinta"
+          }
+        }
+      },
+      "cheapest_station": {
+        "name": "Halvin asema"
+      },
+      "price_reported": {
+        "name": "Hinta ilmoitettu"
+      },
+      "priced_stations": {
+        "name": "Asemia, joilla on hinta",
+        "state_attributes": {
+          "stations": {
+            "name": "Asemia reitin varrella"
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "api_key": {
+      "message": "OpenRouteService ei hyväksy avainta. Vaihda se integraation asetuksista."
+    },
+    "unavailable": {
+      "message": "Palvelu ei vastaa juuri nyt. Yritä hetken päästä uudelleen."
+    },
+    "quota": {
+      "message": "Avaimen päiväraja on täynnä. Yritä huomenna uudelleen."
+    },
+    "route_not_found": {
+      "message": "Reittiä ei löytynyt näiden paikkojen välille."
+    },
+    "place_not_found": {
+      "message": "Paikkaa ei löytynyt: {place}"
+    },
+    "not_loaded": {
+      "message": "Reittitankkaus ei ole käytössä. Tarkista integraation tila."
+    },
+    "unknown_route": {
+      "message": "Laite ei ole Reittitankkauksen reitti."
+    },
+    "prices_unavailable": {
+      "message": "Hintoja ei saatu lähteestä {source}."
+    }
+  },
+  "services": {
+    "search": {
+      "name": "Etsi halvin matkan varrelta",
+      "description": "Hakee uuden matkan reitin ja asemat sen varrelta. Tekee yhden reitityskutsun.",
+      "fields": {
+        "origin": {
+          "name": "Mistä",
+          "description": "Paikka, osoite tai entiteetti (alue, henkilö tai laite), esimerkiksi zone.home."
+        },
+        "destination": {
+          "name": "Minne",
+          "description": "Paikka, osoite tai entiteetti (alue, henkilö tai laite)."
+        },
+        "fuel_type": {
+          "name": "Polttoaine",
+          "description": "95E10, 98E5 tai Diesel."
+        },
+        "max_detour_km": {
+          "name": "Enintään reitiltä",
+          "description": "Aseman suurin etäisyys reitistä linnuntietä."
+        }
+      }
+    },
+    "get_stations": {
+      "name": "Hae reitin asemat",
+      "description": "Palauttaa asemat tallennetun reitin varrelta halvimmasta alkaen. Ei tee verkkokutsuja.",
+      "fields": {
+        "device_id": {
+          "name": "Reitti",
+          "description": "Tallennettu reitti."
+        },
+        "fuel_type": {
+          "name": "Polttoaine",
+          "description": "Tyhjänä käytetään reitin omaa polttoainetta."
+        },
+        "max_detour_km": {
+          "name": "Enintään reitiltä",
+          "description": "Tyhjänä käytetään reitin omaa etäisyyttä."
+        }
+      }
+    }
+  }
+}

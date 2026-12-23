@@ -8,3 +8,6 @@ __pycache__/
 .env.*
 !.env.example
 .DS_Store
+.ruff_cache/
+# Koottu kortti lisätään vasta julkaisuun.
+custom_components/reittitankkaus/frontend/*.js

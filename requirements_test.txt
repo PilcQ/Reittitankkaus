@@ -1,0 +1,5 @@
+pytest-homeassistant-custom-component
+ruff
+# habluetooth 10 poisti funktion, jota pytest-homeassistant-custom-component vielä paikkaa.
+# Poista tämä, kun testipaketti on päivittynyt.
+habluetooth<10; python_version >= "3.14"

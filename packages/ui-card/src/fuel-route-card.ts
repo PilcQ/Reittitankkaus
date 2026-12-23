@@ -608,9 +608,12 @@ export class FuelRouteCard extends LitElement {
     }
   }
 
-  /** Hakee hinnat uudelleen nykyiselle reitille. */
+  /** Hakee hinnat uudelleen nykyiselle reitille. Itse valittu asema pysyy valittuna. */
   async refresh(): Promise<void> {
-    if (this.view.kind === "saved" || this.view.kind === "trip") await this.search();
+    if (this.view.kind !== "saved" && this.view.kind !== "trip") return;
+    const chosen = this.selectedId === this.stations?.[0]?.station_id ? null : this.selectedId;
+    await this.search();
+    if (chosen !== null) this.select(chosen);
   }
 
   // Oletusreitti, sitten viimeisin haku, muuten uuden matkan lomake.
@@ -831,6 +834,7 @@ export class FuelRouteCard extends LitElement {
               .adapter=${this.adapter}
               .t=${t}
               .busy=${this.planning}
+              .canSave=${this.canManage}
               .cancellable=${this.previous !== null}
               .error=${this.errorText(this.planError)}
               @trip-submit=${(e: CustomEvent<TripFormValue>) => void this.plan(e.detail)}
@@ -876,6 +880,10 @@ export class FuelRouteCard extends LitElement {
     `;
   }
 
+  private get canManage(): boolean {
+    return this.adapter!.canManageRoutes !== false;
+  }
+
   private get savedRoute(): SavedRoute | undefined {
     const { view } = this;
     return view.kind === "saved" ? this.routes.find((r) => r.id === view.routeId) : undefined;
@@ -910,7 +918,7 @@ export class FuelRouteCard extends LitElement {
           <h2 tabindex="-1">${saved?.name ?? ends}</h2>
           <p class="muted">${facts}</p>
         </div>
-        ${saved
+        ${saved && this.canManage
           ? html`<button
             class="plain pin"
             type="button"
@@ -930,7 +938,7 @@ export class FuelRouteCard extends LitElement {
   private renderDelete() {
     const { t } = this;
     const route = this.savedRoute;
-    if (!route || !this.adapter!.deleteRoute) return nothing;
+    if (!route || !this.canManage || !this.adapter!.deleteRoute) return nothing;
     if (this.deleting === "no") {
       return html`
         <div class="delete">

@@ -1,14 +1,15 @@
 import * as L from "leaflet";
+import { Formatter, freshness } from "../format.ts";
+import { LITRAHINTA } from "../litrahinta.ts";
 import {
-  Formatter,
-  freshness,
+  type CardResults,
   hasPrice,
-  LITRAHINTA,
   type Position,
+  type SearchTarget,
   type StationResult,
-} from "@reittitankkaus/ui-card";
+} from "../types.ts";
 import { html, nothing, render } from "lit";
-import type { AppStrings } from "./i18n.ts";
+import { type MapStrings, mapStrings } from "./i18n.ts";
 
 const FINLAND: L.LatLngBoundsLiteral = [[59.7, 20.5], [70.1, 31.6]];
 /** Oikealla tilaa koko näytön painikkeelle, joka muuten peittäisi ikkunan sulkemisen. */
@@ -30,14 +31,18 @@ export class RouteMap {
   private readonly markers = L.layerGroup();
   private readonly button = document.createElement("button");
   private line: L.LatLngBounds | null = null;
+  private readonly t: MapStrings;
+  private shownLine = "";
+  private twoFingers = false;
   /** Rajaus odottaa, kunnes kartta on näkyvissä ja sillä on koko. */
   private fitPending = true;
 
   constructor(
-    private readonly t: AppStrings,
+    language: string,
     private readonly format: Formatter,
     private readonly onSelect: (id: StationId) => void,
   ) {
+    const t = (this.t = mapStrings(language));
     const canvas = document.createElement("div");
     canvas.className = "map-canvas";
     this.element.className = "route-map";
@@ -54,11 +59,20 @@ export class RouteMap {
       if (!event.ctrlKey && !event.metaKey && !this.full) event.stopImmediatePropagation();
     }, { capture: true });
 
+    // Tapahtuma tulee ennen kosketusta, joten Leaflet ehtii saada tiedon ajoissa.
+    canvas.addEventListener("pointerdown", (event) => {
+      const pageScrolls = this.twoFingers && !this.full && event.pointerType === "touch";
+      if (pageScrolls) this.map.dragging.disable();
+      else this.map.dragging.enable();
+    }, { capture: true });
+
     this.map = L.map(canvas, { zoomControl: false, attributionControl: false });
     L.control.zoom({ zoomInTitle: t.zoomIn, zoomOutTitle: t.zoomOut }).addTo(this.map);
     L.control.attribution({ prefix: false }).addTo(this.map);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
+      // OpenStreetMap vaatii viittaajan, mutta Home Assistant kieltää sen oletuksena.
+      referrerPolicy: "strict-origin-when-cross-origin",
       attribution:
         '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
     }).addTo(this.map);
@@ -78,6 +92,48 @@ export class RouteMap {
       this.element.removeAttribute("popover");
       this.labelButton();
     });
+  }
+
+  /** true: puhelimella yksi sormi vierittää sivua ja kaksi siirtää karttaa. Koko näytöllä aina yksi. */
+  setTwoFingerPan(on: boolean): void {
+    this.twoFingers = on;
+    this.element.classList.toggle("two-fingers", on);
+  }
+
+  /** Pakottaa värit. Ilman teemaa noudatetaan selaimen asetusta. */
+  setTheme(theme: "light" | "dark" | undefined): void {
+    if (theme) this.element.dataset.theme = theme;
+    else delete this.element.dataset.theme;
+  }
+
+  /**
+   * Näyttää kortin results-change-tapahtuman tiedot. Viiva haetaan vain, kun reitti vaihtuu.
+   * onLineError(true) kertoo, ettei viivaa saatu.
+   */
+  show(
+    { target, stations, selected_id }: CardResults,
+    loadLine: (target: SearchTarget) => Promise<Position[]>,
+    onLineError: (failed: boolean) => void = () => {},
+  ): void {
+    const key = !target ? "" : target.kind === "saved" ? target.route_id : JSON.stringify(target.line);
+    if (key !== this.shownLine) {
+      this.shownLine = key;
+      onLineError(false);
+      this.setLine([]);
+      if (target) {
+        loadLine(target).then(
+          (line) => key === this.shownLine && this.setLine(line),
+          () => key === this.shownLine && onLineError(true),
+        );
+      }
+    }
+    this.setStations(stations ?? [], selected_id);
+  }
+
+  clear(): void {
+    this.shownLine = "";
+    this.setLine([]);
+    this.setStations([], null);
   }
 
   private get full(): boolean {

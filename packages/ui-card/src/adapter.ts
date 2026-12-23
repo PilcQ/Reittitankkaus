@@ -9,6 +9,7 @@ import type {
 } from "./types.ts";
 
 export type AdapterErrorCode =
+  | "api_key"
   | "auth"
   | "location"
   | "network"
@@ -32,8 +33,8 @@ export interface PriceSource {
 }
 
 /**
- * Kortin ainoa yhteys dataan. Toteutukset: MockAdapter, SupabaseAdapter (vaihe 4)
- * ja HomeAssistantAdapter (vaihe 5).
+ * Kortin ainoa yhteys dataan. Toteutukset: MockAdapter, SupabaseAdapter (apps/web)
+ * ja HomeAssistantAdapter (packages/ha-card).
  */
 export interface FuelRouteAdapter {
   /** Suurin poikkeama, jonka voi valita. */
@@ -44,6 +45,8 @@ export interface FuelRouteAdapter {
   readonly attributions: readonly { label: string; url: string }[];
   /** true = kortti kertoo, etteivät hinnat ole oikeita. */
   readonly isDemo?: boolean;
+  /** false = käyttäjä voi hakea, mutta ei tallentaa reittejä eikä vaihtaa oletusta. */
+  readonly canManageRoutes?: boolean;
 
   getSavedRoutes(): Promise<SavedRoute[]>;
   /** null poistaa oletusreitin. */

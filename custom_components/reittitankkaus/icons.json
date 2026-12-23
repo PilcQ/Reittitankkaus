@@ -1,0 +1,14 @@
+{
+  "entity": {
+    "sensor": {
+      "cheapest_price": { "default": "mdi:gas-station" },
+      "cheapest_station": { "default": "mdi:map-marker-star" },
+      "price_reported": { "default": "mdi:clock-outline" },
+      "priced_stations": { "default": "mdi:counter" }
+    }
+  },
+  "services": {
+    "search": { "service": "mdi:map-search" },
+    "get_stations": { "service": "mdi:gas-station" }
+  }
+}
