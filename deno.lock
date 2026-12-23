@@ -21,6 +21,20 @@
         "npm:deno@2.9.10",
         "npm:supabase@3.8.0"
       ]
+    },
+    "members": {
+      "packages/ui-card": {
+        "packageJson": {
+          "dependencies": [
+            "npm:@vitest/browser-playwright@^5.1.2",
+            "npm:lit@^3.3.3",
+            "npm:playwright@1.63.0",
+            "npm:typescript@^7.1.2",
+            "npm:vite@^8.4.5",
+            "npm:vitest@^5.1.2"
+          ]
+        }
+      }
     }
   }
 }

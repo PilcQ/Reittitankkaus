@@ -4,6 +4,7 @@ import { TripForm } from "./trip-form.ts";
 
 export { AdapterError, type AdapterErrorCode, type FuelRouteAdapter, type PriceSource } from "./adapter.ts";
 export type { CardLocale } from "./format.ts";
+export { LITRAHINTA } from "./litrahinta.ts";
 export * from "./types.ts";
 export { FuelRouteCard };
 

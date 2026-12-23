@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AdapterError, FuelRouteCard, type FuelRouteAdapter } from "../src/index.ts";
+import { AdapterError, FuelRouteCard, type FuelRouteAdapter, LITRAHINTA } from "../src/index.ts";
 import { MockAdapter } from "../src/mock-adapter.ts";
 import type { PlaceField } from "../src/place-field.ts";
 
@@ -167,11 +167,13 @@ describe("harvat hinnat", () => {
 
   it("näyttää asemat ilman hintaa ja linkin hinnan ilmoittamiseen", async () => {
     const adapter = new MockAdapter(0);
-    adapter.priceSource.reportUrl = (s) => `https://example.com/${s.provider_station_id}`;
+    adapter.priceSource.reportUrl = LITRAHINTA.reportUrl;
     const card = await openSparse(adapter);
     expect(text($(card, ".empty"))).toContain("4 asemaa, mutta yhdelläkään ei ole 95E10-hintaa");
     const links = $$(card, ".unpriced a") as HTMLAnchorElement[];
-    expect(links.map((a) => a.href)).toEqual([45, 41, 43, 44].map((id) => `https://example.com/${id}`));
+    expect(links.map((a) => a.href)).toEqual(
+      [45, 41, 43, 44].map((id) => `https://litrahinta.net/asema/${id}`),
+    );
     expect(links[0].ariaLabel).toBe("Ilmoita hinta: Tolppa Muurola");
   });
 

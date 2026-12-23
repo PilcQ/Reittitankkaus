@@ -117,7 +117,8 @@ export class MockAdapter implements FuelRouteAdapter {
   readonly priceSource: PriceSource = {
     label: "Litrahinta.net (esimerkki)",
     url: "https://litrahinta.net",
-    reportUrl: () => "https://litrahinta.net",
+    // Keksityn aseman tunnus veisi oikean aseman lomakkeelle, joten linkki on yleinen.
+    reportUrl: () => "https://litrahinta.net/ilmoita",
   };
   readonly attributions = [
     { label: "© openrouteservice.org by HeiGIT", url: "https://openrouteservice.org" },
