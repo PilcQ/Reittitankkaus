@@ -165,6 +165,11 @@ export class MockAdapter implements FuelRouteAdapter {
     this.routes = this.routes.map((r) => ({ ...r, is_default: r.id === routeId }));
   }
 
+  async deleteRoute(routeId: string): Promise<void> {
+    await this.wait();
+    this.routes = this.routes.filter((r) => r.id !== routeId);
+  }
+
   async findStations(target: SearchTarget, options: SearchOptions): Promise<StationResult[]> {
     await this.wait();
     if (target.kind === "line") return toResults(COTTAGE, target.line, options);
@@ -217,6 +222,6 @@ export class MockAdapter implements FuelRouteAdapter {
 
   async getCurrentPosition(): Promise<Place> {
     await this.wait();
-    return { ...place("Tampere"), name: "Tampere" };
+    return { ...place("Tampere"), is_current: true };
   }
 }

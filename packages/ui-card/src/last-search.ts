@@ -23,3 +23,12 @@ export function storeLastSearch(search: LastSearch): void {
     // Tila on täynnä tai estetty: matka näkyy silti nyt, mutta ei seuraavalla kerralla.
   }
 }
+
+/** Kutsu, kun käyttäjä kirjautuu ulos: matkan paikat ovat henkilökohtaisia. */
+export function clearLastSearch(): void {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // Tallennustila puuttuu käytöstä, joten poistettavaakaan ei ole.
+  }
+}

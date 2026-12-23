@@ -9,6 +9,8 @@ export interface Place {
   /** Tarkenne samannimisten erottamiseen, esim. kunta. */
   detail?: string;
   position: Position;
+  /** Laitteen sijainti haun hetkellä, ei nimetty paikka. */
+  is_current?: boolean;
 }
 
 export interface RouteLine {
@@ -78,6 +80,15 @@ export interface Trip extends SearchOptions {
   origin: Place;
   destination: Place;
   route: RouteLine;
+}
+
+/** results-change-tapahtuman tiedot. target on null, kun kortilla ei ole reittiä. */
+export interface CardResults {
+  target: SearchTarget | null;
+  /** null, kun tuloksia haetaan ensimmäistä kertaa tai haku epäonnistui. */
+  stations: StationResult[] | null;
+  /** Korostettu hinnallinen asema. */
+  selected_id: StationResult["station_id"] | null;
 }
 
 export type SearchTarget =

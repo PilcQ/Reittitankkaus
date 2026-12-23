@@ -48,6 +48,8 @@ export interface FuelRouteAdapter {
   getSavedRoutes(): Promise<SavedRoute[]>;
   /** null poistaa oletusreitin. */
   setDefaultRoute(routeId: string | null): Promise<void>;
+  /** Puuttuu, jos reittejä ei hallita kortilta. */
+  deleteRoute?(routeId: string): Promise<void>;
   /**
    * Asemat halvimmasta alkaen ja lopuksi asemat ilman hintaa. Ei saa kutsua reitityspalvelua.
    */

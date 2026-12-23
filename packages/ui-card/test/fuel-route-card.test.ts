@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AdapterError, FuelRouteCard, type FuelRouteAdapter, LITRAHINTA } from "../src/index.ts";
+import { AdapterError, type CardResults, FuelRouteCard, type FuelRouteAdapter, LITRAHINTA } from "../src/index.ts";
 import { MockAdapter } from "../src/mock-adapter.ts";
 import type { PlaceField } from "../src/place-field.ts";
 
@@ -154,6 +154,60 @@ describe("tallennettu reitti", () => {
     await vi.waitFor(() => expect($(card, ".pin").ariaPressed).toBe("true"));
     const defaults = (await adapter.getSavedRoutes()).filter((r) => r.is_default);
     expect(defaults.map((r) => r.id)).toEqual(["mokki"]);
+  });
+});
+
+describe("reitin poisto", () => {
+  it("kysyy vahvistuksen ja siirtyy seuraavaan reittiin", async () => {
+    const adapter = new MockAdapter(0);
+    const card = await mount(adapter);
+    button(card, "Poista reitti").click();
+    await card.updateComplete;
+    expect((await adapter.getSavedRoutes()).length).toBe(3);
+    button(card, "Poista").click();
+    await vi.waitFor(() => expect(text($(card, "h2"))).toBe("Mökki"));
+    expect((await adapter.getSavedRoutes()).map((r) => r.id)).toEqual(["mokki", "lappi"]);
+  });
+
+  it("jättää reitin näkyviin, kun poisto epäonnistuu", async () => {
+    const adapter = new MockAdapter(0);
+    vi.spyOn(adapter, "deleteRoute").mockRejectedValue(new AdapterError("network"));
+    const card = await mount(adapter);
+    button(card, "Poista reitti").click();
+    await card.updateComplete;
+    button(card, "Poista").click();
+    await vi.waitFor(() => expect(text($(card, ".delete [role=alert]"))).toContain("Yhteys ei toimi"));
+    expect(text($(card, "h2"))).toBe("Työmatka");
+  });
+
+  it("ei tarjoa poistoa, jos adapteri ei tue sitä", async () => {
+    const adapter = new MockAdapter(0);
+    Object.assign(adapter, { deleteRoute: undefined });
+    expect($(await mount(adapter), ".delete")).toBeNull();
+  });
+});
+
+describe("kartan rajapinta", () => {
+  it("kertoo reitin, asemat ja valinnan, ja ottaa valinnan kartalta", async () => {
+    const card = new FuelRouteCard();
+    const events: CardResults[] = [];
+    card.addEventListener("results-change", (e) => events.push((e as CustomEvent<CardResults>).detail));
+    card.locale = { language: "fi" };
+    card.adapter = new MockAdapter(0);
+    document.body.append(card);
+    await vi.waitFor(() => expect(events.at(-1)?.stations?.length).toBeGreaterThan(0));
+    expect(events.at(-1)).toMatchObject({ target: { kind: "saved", route_id: "tyo" }, selected_id: 2 });
+    expect($(card, "slot[name=map]")).not.toBeNull();
+
+    card.select(7);
+    await vi.waitFor(() => expect(signName(card)).toBe("Parolan Kylmäasema"));
+    expect(events.at(-1)!.selected_id).toBe(7);
+    card.select(999);
+    await card.updateComplete;
+    expect(signName(card)).toBe("Parolan Kylmäasema");
+
+    await openForm(card);
+    expect(events.at(-1)).toMatchObject({ target: null, stations: null });
   });
 });
 
