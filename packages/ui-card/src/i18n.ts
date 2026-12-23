@@ -23,13 +23,24 @@ const fi = {
   showAll: (n: number) => `Näytä kaikki ${n} asemaa`,
   showFewer: "Näytä vähemmän",
   loading: "Haetaan hintoja",
-  empty: (fuel: string, km: string) =>
-    `Ei tuoreita ${fuel}-hintoja ${km} säteellä reitistä.`,
-  emptyHint: "Kokeile suurempaa etäisyyttä tai toista polttoainetta.",
+  noPrices: (n: number, fuel: string) =>
+    n === 1
+      ? `Reitin varrella on yksi asema, mutta sillä ei ole ${fuel}-hintaa.`
+      : `Reitin varrella on ${n} asemaa, mutta yhdelläkään ei ole ${fuel}-hintaa.`,
+  noStations: (km: string) => `Ei asemia ${km} säteellä reitistä.`,
+  onlyPrice: "Ainoa hinta reitin varrella",
+  fewPrices: (n: number) =>
+    n === 1 ? "Vain yhdellä asemalla on hinta." : `Vain ${n} asemalla on hinta.`,
+  userReported: "Hinnat ovat käyttäjien ilmoittamia. Lisää puuttuva hinta, niin se auttaa muitakin.",
+  report: "Ilmoita hinta",
+  reportNew: "Ilmoita uusi hinta",
+  reportFor: (name: string) => `Ilmoita hinta: ${name}`,
+  reported: (age: string) => `Hinta ilmoitettu ${age}`,
+  unpriced: (n: number) => `Asemat ilman hintaa (${n})`,
+  prices: "Hinnat:",
   widen: (km: string) => `Hae ${km} säteeltä`,
   result: (n: number, name: string, price: string) =>
     `${n === 1 ? "1 asema" : `${n} asemaa`}. Halvin ${name}, ${price} euroa litralta.`,
-  notUpdated: "Hintalähde ei vastannut. Näytetään aiemmin haetut hinnat.",
   distanceNote: "Etäisyys mitataan linnuntietä reitiltä asemalle.",
   demo: "Testidataa. Asemat ja hinnat eivät ole oikeita.",
   retry: "Yritä uudelleen",
@@ -82,12 +93,23 @@ const en: Strings = {
   showAll: (n) => `Show all ${n} stations`,
   showFewer: "Show fewer",
   loading: "Loading prices",
-  empty: (fuel, km) => `No recent ${fuel} prices within ${km} of the route.`,
-  emptyHint: "Try a longer distance or another fuel.",
+  noPrices: (n, fuel) =>
+    n === 1
+      ? `There is one station along the route, but it has no ${fuel} price.`
+      : `There are ${n} stations along the route, but none has a ${fuel} price.`,
+  noStations: (km) => `No stations within ${km} of the route.`,
+  onlyPrice: "Only price along the route",
+  fewPrices: (n) => n === 1 ? "Only one station has a price." : `Only ${n} stations have a price.`,
+  userReported: "Prices are reported by users. Adding a missing price helps others too.",
+  report: "Report price",
+  reportNew: "Report a new price",
+  reportFor: (name) => `Report price: ${name}`,
+  reported: (age) => `Price reported ${age}`,
+  unpriced: (n) => `Stations without a price (${n})`,
+  prices: "Prices:",
   widen: (km) => `Search within ${km}`,
   result: (n, name, price) =>
     `${n === 1 ? "1 station" : `${n} stations`}. Cheapest is ${name}, ${price} euros per litre.`,
-  notUpdated: "The price source did not respond. Showing earlier prices.",
   distanceNote: "Distance is measured in a straight line from the route to the station.",
   demo: "Test data. The stations and prices are not real.",
   retry: "Try again",

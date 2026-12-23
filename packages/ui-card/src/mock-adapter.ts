@@ -1,4 +1,4 @@
-import type { FuelRouteAdapter } from "./adapter.ts";
+import type { FuelRouteAdapter, PriceSource } from "./adapter.ts";
 import {
   FUEL_TYPES,
   type FuelType,
@@ -39,16 +39,17 @@ interface MockStation {
   offRouteM: number;
   /** 95E10, 98E5, Diesel. null = asema ei myy tai hinta puuttuu. */
   prices: [number | null, number | null, number | null];
+  /** Hinnan ikä tunteina. */
   ageH: number;
 }
 
 const WORK: MockStation[] = [
   { id: 1, name: "Tolppa Hatanpää", city: "Tampere", fraction: 0.03, offRouteM: 640, prices: [1.879, 1.979, 1.769], ageH: 1.2 },
   { id: 2, name: "Marjamäen Kylmäasema", city: "Lempäälä", fraction: 0.2, offRouteM: 380, prices: [1.824, 1.929, 1.712], ageH: 0.6 },
-  { id: 3, name: "Moottoritien Tankki", city: "Lempäälä", fraction: 0.24, offRouteM: 90, prices: [1.899, 1.999, 1.789], ageH: 5 },
-  { id: 4, name: "Viialan Bensa", city: "Akaa", fraction: 0.42, offRouteM: 3900, prices: [1.796, 1.899, 1.689], ageH: 9 },
+  { id: 3, name: "Moottoritien Tankki", city: "Lempäälä", fraction: 0.24, offRouteM: 90, prices: [1.899, 1.999, 1.789], ageH: 53 },
+  { id: 4, name: "Viialan Bensa", city: "Akaa", fraction: 0.42, offRouteM: 3900, prices: [1.796, 1.899, 1.689], ageH: 120 },
   { id: 5, name: "Tolppa Toijala", city: "Akaa", fraction: 0.49, offRouteM: 1750, prices: [1.839, null, 1.729], ageH: 2.4 },
-  { id: 6, name: "Iittalan Huolto", city: "Hämeenlinna", fraction: 0.71, offRouteM: 820, prices: [1.869, 1.969, 1.759], ageH: 27 },
+  { id: 6, name: "Iittalan Huolto", city: "Hämeenlinna", fraction: 0.71, offRouteM: 820, prices: [1.869, 1.969, 1.759], ageH: 290 },
   { id: 7, name: "Parolan Kylmäasema", city: "Hattula", fraction: 0.87, offRouteM: 1480, prices: [1.834, 1.939, 1.704], ageH: 3.5 },
   { id: 8, name: "Linnan Tankki", city: "Hämeenlinna", fraction: 0.97, offRouteM: 560, prices: [1.849, 1.949, 1.739], ageH: 0.3 },
 ];
@@ -57,9 +58,18 @@ const COTTAGE: MockStation[] = [
   { id: 21, name: "Tolppa Seppälä", city: "Jyväskylä", fraction: 0.02, offRouteM: 450, prices: [1.859, 1.959, 1.749], ageH: 1 },
   { id: 22, name: "Laukaan Portti", city: "Laukaa", fraction: 0.18, offRouteM: 240, prices: [1.844, 1.949, 1.734], ageH: 4 },
   { id: 23, name: "Suolahden Bensa", city: "Äänekoski", fraction: 0.27, offRouteM: 6400, prices: [1.809, 1.909, 1.699], ageH: 6 },
-  { id: 24, name: "Rautalammin Tankki", city: "Rautalampi", fraction: 0.55, offRouteM: 1900, prices: [1.919, null, 1.809], ageH: 30 },
+  { id: 24, name: "Rautalammin Tankki", city: "Rautalampi", fraction: 0.55, offRouteM: 1900, prices: [1.919, null, 1.809], ageH: 400 },
   { id: 25, name: "Suonenjoen Kylmäasema", city: "Suonenjoki", fraction: 0.68, offRouteM: 1200, prices: [1.829, 1.934, 1.719], ageH: 2 },
   { id: 26, name: "Tolppa Matkus", city: "Kuopio", fraction: 0.93, offRouteM: 310, prices: [1.814, 1.919, 1.709], ageH: 0.8 },
+];
+
+/** Harva reitti: 95E10 puuttuu läheltä ja dieselillä on yksi hinta. */
+const NORTH: MockStation[] = [
+  { id: 41, name: "Simon Tankki", city: "Simo", fraction: 0.38, offRouteM: 300, prices: [null, null, 1.779], ageH: 170 },
+  { id: 43, name: "Haukiputaan Bensa", city: "Oulu", fraction: 0.1, offRouteM: 900, prices: [null, null, null], ageH: 0 },
+  { id: 44, name: "Kemin Kylmäasema", city: "Kemi", fraction: 0.48, offRouteM: 1300, prices: [null, null, null], ageH: 0 },
+  { id: 45, name: "Tolppa Muurola", city: "Rovaniemi", fraction: 0.89, offRouteM: 150, prices: [null, null, null], ageH: 0 },
+  { id: 42, name: "Tervolan Huolto", city: "Tervola", fraction: 0.67, offRouteM: 6200, prices: [1.909, null, 1.799], ageH: 240 },
 ];
 
 function toResults(
@@ -70,22 +80,25 @@ function toResults(
   const fuel = FUEL_TYPES.indexOf(fuel_type);
   const [start, end] = [line[0], line[line.length - 1]];
   return stations
-    .filter((s) => s.prices[fuel] !== null && s.offRouteM <= max_detour_km * 1000)
+    .filter((s) => s.offRouteM <= max_detour_km * 1000)
     .map((s) => ({
       station_id: s.id,
+      provider_station_id: String(s.id),
       name: s.name,
       brand: null,
       address: null,
       city: s.city,
       lat: start[1] + (end[1] - start[1]) * s.fraction,
       lon: start[0] + (end[0] - start[0]) * s.fraction,
-      price_eur: s.prices[fuel]!,
-      reported_at: new Date(Date.now() - s.ageH * 3_600_000).toISOString(),
+      price_eur: s.prices[fuel],
+      reported_at: s.prices[fuel] === null
+        ? null
+        : new Date(Date.now() - s.ageH * 3_600_000).toISOString(),
       distance_from_route_m: s.offRouteM,
       route_fraction: s.fraction,
     }))
     .sort((a, b) =>
-      a.price_eur - b.price_eur || a.distance_from_route_m - b.distance_from_route_m
+      (a.price_eur ?? Infinity) - (b.price_eur ?? Infinity) || a.distance_from_route_m - b.distance_from_route_m
     );
 }
 
@@ -99,10 +112,16 @@ function straightRoute(from: Position, to: Position): RouteLine {
 
 /** Testidata kehitykseen, testeihin ja esittelyyn. Muutokset säilyvät vain muistissa. */
 export class MockAdapter implements FuelRouteAdapter {
-  readonly maxDetourKm = 9;
+  readonly maxDetourKm = 10;
+  // Hinnat ovat keksittyjä, joten nimi ei saa väittää niitä palvelun omiksi.
+  readonly priceSource: PriceSource = {
+    label: "Litrahinta.net (esimerkki)",
+    url: "https://litrahinta.net",
+    reportUrl: () => "https://litrahinta.net",
+  };
   readonly attributions = [
     { label: "© openrouteservice.org by HeiGIT", url: "https://openrouteservice.org" },
-    { label: "© OpenStreetMap", url: "https://www.openstreetmap.org/copyright" },
+    { label: "Asemat ja kartta © OpenStreetMapin tekijät (ODbL)", url: "https://www.openstreetmap.org/copyright" },
   ];
   readonly isDemo = true;
 
@@ -127,6 +146,7 @@ export class MockAdapter implements FuelRouteAdapter {
     this.routes = [
       route("tyo", "Työmatka", "Tampere", "Hämeenlinna", 78_400, 3_240, "95E10", true, WORK),
       route("mokki", "Mökki", "Jyväskylä", "Kuopio", 146_000, 6_480, "Diesel", false, COTTAGE),
+      route("lappi", "Lapin reissu", "Oulu", "Rovaniemi", 218_000, 9_900, "95E10", false, NORTH),
     ];
   }
 
@@ -177,7 +197,6 @@ export class MockAdapter implements FuelRouteAdapter {
     return {
       route,
       saved_route_id,
-      prices_updated: true,
       stations: toResults(COTTAGE, route.line, request),
     };
   }

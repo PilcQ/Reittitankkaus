@@ -139,9 +139,9 @@ describe("tallennettu reitti", () => {
     vi.spyOn(adapter, "findStations").mockResolvedValueOnce([]);
     await card.refresh();
     await card.updateComplete;
-    expect(text($(card, ".empty"))).toContain("Ei tuoreita 95E10-hintoja 2 km säteellä");
-    button(card, "Hae 3 km säteeltä").click();
-    await vi.waitFor(() => expect(signName(card)).toBe("Marjamäen Kylmäasema"));
+    expect(text($(card, ".empty"))).toContain("Ei asemia 2 km säteellä reitistä.");
+    button(card, "Hae 10 km säteeltä").click();
+    await vi.waitFor(() => expect(signName(card)).toBe("Viialan Bensa"));
   });
 
   it("vaihtaa oletusreitin", async () => {
@@ -154,6 +154,53 @@ describe("tallennettu reitti", () => {
     await vi.waitFor(() => expect($(card, ".pin").ariaPressed).toBe("true"));
     const defaults = (await adapter.getSavedRoutes()).filter((r) => r.is_default);
     expect(defaults.map((r) => r.id)).toEqual(["mokki"]);
+  });
+});
+
+describe("harvat hinnat", () => {
+  async function openSparse(adapter: FuelRouteAdapter = new MockAdapter(0)) {
+    const card = await mount(adapter);
+    button(card, "Lapin reissu").click();
+    await vi.waitFor(() => expect($(card, ".empty")).not.toBeNull());
+    return card;
+  }
+
+  it("näyttää asemat ilman hintaa ja linkin hinnan ilmoittamiseen", async () => {
+    const adapter = new MockAdapter(0);
+    adapter.priceSource.reportUrl = (s) => `https://example.com/${s.provider_station_id}`;
+    const card = await openSparse(adapter);
+    expect(text($(card, ".empty"))).toContain("4 asemaa, mutta yhdelläkään ei ole 95E10-hintaa");
+    const links = $$(card, ".unpriced a") as HTMLAnchorElement[];
+    expect(links.map((a) => a.href)).toEqual([45, 41, 43, 44].map((id) => `https://example.com/${id}`));
+    expect(links[0].ariaLabel).toBe("Ilmoita hinta: Tolppa Muurola");
+  });
+
+  it("jättää ilmoituslinkit pois, kun lähde ei ota ilmoituksia", async () => {
+    const adapter = new MockAdapter(0);
+    Object.assign(adapter.priceSource, { reportUrl: undefined });
+    const card = await openSparse(adapter);
+    expect($$(card, ".unpriced").length).toBe(4);
+    expect($$(card, ".report")).toEqual([]);
+  });
+
+  it("löytää hinnan suurimmalta etäisyydeltä", async () => {
+    const card = await openSparse();
+    button(card, "Hae 10 km säteeltä").click();
+    await vi.waitFor(() => expect(signName(card)).toBe("Tervolan Huolto"));
+    expect(text($(card, ".sign .old"))).toBe("Hinta ilmoitettu 10 pv sitten");
+  });
+
+  it("ei väitä ainoaa hintaa halvimmaksi", async () => {
+    const card = await openSparse();
+    selectFuel(card, "Diesel");
+    await vi.waitFor(() => expect(signName(card)).toBe("Simon Tankki"));
+    expect(text($(card, ".sign .kind"))).toBe("Ainoa hinta reitin varrella");
+    expect(text($(card, ".few"))).toContain("Vain yhdellä asemalla on hinta.");
+    expect($$(card, ".unpriced").length).toBe(3);
+  });
+
+  it("näyttää hintojen lähteen", async () => {
+    expect(text($(await mount(), "footer"))).toContain("Hinnat: Litrahinta.net");
   });
 });
 

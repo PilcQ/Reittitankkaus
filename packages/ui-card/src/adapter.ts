@@ -24,14 +24,23 @@ export class AdapterError extends Error {
   }
 }
 
+export interface PriceSource {
+  label: string;
+  url: string;
+  /** Sivu, jolla käyttäjä voi ilmoittaa aseman hinnan. Puuttuu, jos lähde ei ota ilmoituksia. */
+  reportUrl?(station: StationResult): string;
+}
+
 /**
  * Kortin ainoa yhteys dataan. Toteutukset: MockAdapter, SupabaseAdapter (vaihe 4)
  * ja HomeAssistantAdapter (vaihe 5).
  */
 export interface FuelRouteAdapter {
-  /** Suurin poikkeama, jota hintalähde tukee. */
+  /** Suurin poikkeama, jonka voi valita. */
   readonly maxDetourKm: number;
-  /** Lähdemaininnat, jotka reitti- ja hintalähteen ehdot vaativat. */
+  /** Mistä hinnat tulevat. Näkyy aina kortilla. */
+  readonly priceSource: PriceSource;
+  /** Reitti- ja karttatietojen lähdemaininnat, jotka ehdot vaativat. */
   readonly attributions: readonly { label: string; url: string }[];
   /** true = kortti kertoo, etteivät hinnat ole oikeita. */
   readonly isDemo?: boolean;
@@ -39,7 +48,9 @@ export interface FuelRouteAdapter {
   getSavedRoutes(): Promise<SavedRoute[]>;
   /** null poistaa oletusreitin. */
   setDefaultRoute(routeId: string | null): Promise<void>;
-  /** Halvimmat asemat halvimmasta alkaen. Ei saa kutsua reitityspalvelua. */
+  /**
+   * Asemat halvimmasta alkaen ja lopuksi asemat ilman hintaa. Ei saa kutsua reitityspalvelua.
+   */
   findStations(target: SearchTarget, options: SearchOptions): Promise<StationResult[]>;
   /** Uusi matka: tekee yhden reitityskutsun ja halutessa tallentaa reitin. */
   planTrip(request: TripRequest): Promise<TripResult>;

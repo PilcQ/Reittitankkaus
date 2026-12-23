@@ -32,6 +32,9 @@ document.body.append(card);
 - Aluksi näytetään oletusreitti. Jos sitä ei ole, näytetään viimeisin haku, ja muuten uuden matkan lomake.
 - Viimeisin haku tallennetaan vain laitteelle (`localStorage`).
 - Vain uusi matka (`planTrip`) kutsuu reitityspalvelua. Polttoaineen tai etäisyyden vaihto käyttää jo haettua tieviivaa.
+- Kortti näyttää aina hintojen lähteen (`priceSource`) ja jokaisen hinnan iän. Yli kolme päivää vanha ikä lihavoidaan.
+- Asemat ilman hintaa näkyvät omana listanaan. Kun lähteellä on `reportUrl`, asemilla on linkki hinnan ilmoittamiseen.
+- Jos hintoja on alle kolme, kortti kertoo siitä ja tarjoaa hakua suurimmalta etäisyydeltä.
 - Adapteri ilmoittaa odotetut virheet `AdapterError`-luokalla, ja kortti näyttää niille oman tekstin.
 - Kortti käyttää Home Assistantin teeman muuttujia, kun ne ovat olemassa.
 

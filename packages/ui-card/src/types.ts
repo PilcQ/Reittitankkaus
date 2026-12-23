@@ -32,20 +32,28 @@ export interface SavedRoute {
 /** Sama muoto kuin get_cheapest_along_route-funktion rivillä. */
 export interface StationResult {
   station_id: number | string;
+  /** Aseman tunnus hintalähteessä. */
+  provider_station_id: string;
   name: string;
   brand: string | null;
   address: string | null;
   city: string | null;
   lat: number;
   lon: number;
-  price_eur: number;
-  /** ISO 8601 */
-  reported_at: string;
+  /** null = asemalla ei ole tuoretta hintaa valitulle polttoaineelle. */
+  price_eur: number | null;
+  /** ISO 8601. null, kun hintaa ei ole. */
+  reported_at: string | null;
   /** Linnuntietä yhteen suuntaan. */
   distance_from_route_m: number;
   /** Kohta reitillä: 0 = lähtö, 1 = perillä. */
   route_fraction: number;
 }
+
+export type PricedStation = StationResult & { price_eur: number; reported_at: string };
+
+export const hasPrice = (station: StationResult): station is PricedStation =>
+  station.price_eur !== null && station.reported_at !== null;
 
 export interface SearchOptions {
   fuel_type: FuelType;
@@ -62,8 +70,6 @@ export interface TripRequest extends SearchOptions {
 export interface TripResult {
   route: RouteLine;
   saved_route_id: string | null;
-  /** false = hintalähde ei vastannut ja hinnat ovat aiemmin haettuja. */
-  prices_updated: boolean;
   stations: StationResult[];
 }
 

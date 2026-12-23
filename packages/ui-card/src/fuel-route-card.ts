@@ -9,16 +9,20 @@ import type { TripForm, TripFormValue } from "./trip-form.ts";
 import {
   FUEL_TYPES,
   type FuelType,
+  hasPrice,
+  type PricedStation,
   type SavedRoute,
   type SearchTarget,
   type StationResult,
   type Trip,
 } from "./types.ts";
 
-const DETOURS_KM = [0.5, 1, 2, 3, 5];
+const DETOURS_KM = [0.5, 1, 2, 3, 5, 10];
 const VISIBLE_STATIONS = 5;
+/** Tätä harvemmasta tuloksesta kerrotaan ja tarjotaan laajempaa hakua. */
+const FEW_STATIONS = 3;
 const DEFAULT_DETOUR_KM = 2;
-const OLD_PRICE_MS = 24 * 3_600_000;
+const OLD_PRICE_MS = 3 * 24 * 3_600_000;
 
 type View =
   | { kind: "loading" }
@@ -326,7 +330,16 @@ export class FuelRouteCard extends LitElement {
         margin-top: 8px;
       }
 
-      ol {
+      .road.bare {
+        padding-top: 0;
+      }
+      .stop.no-price {
+        background: light-dark(#4a4f57, #59606a);
+        border-color: #fff;
+      }
+
+      ol,
+      ul {
         margin: 4px 0 0;
         padding: 0;
         list-style: none;
@@ -355,6 +368,31 @@ export class FuelRouteCard extends LitElement {
           background: color-mix(in srgb, var(--accent) 7%, transparent);
         }
       }
+      .unpriced {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 12px;
+        align-items: center;
+        min-height: 60px;
+        padding: 8px 0 8px 8px;
+      }
+      .report {
+        display: grid;
+        place-items: center;
+        min-height: 44px;
+        padding: 8px;
+        color: var(--accent);
+        font-weight: 600;
+      }
+      .sign .report {
+        grid-column: 1 / -1;
+        margin-block: -8px;
+        color: #fff;
+      }
+      .sign .report:focus-visible {
+        outline-color: #fff;
+      }
+      .unpriced strong,
       .station strong {
         display: block;
         font-weight: 600;
@@ -365,8 +403,10 @@ export class FuelRouteCard extends LitElement {
         font-weight: 600;
         font-variant-numeric: tabular-nums;
       }
-      .old {
+      .muted .old {
         color: var(--ink);
+      }
+      .old {
         font-weight: 600;
       }
 
@@ -388,8 +428,17 @@ export class FuelRouteCard extends LitElement {
         font-size: 0.8125rem;
         color: var(--muted);
       }
-      footer a {
+      footer a,
+      .note a {
         color: inherit;
+      }
+      .few {
+        display: grid;
+        gap: 4px;
+        justify-items: start;
+      }
+      .few .plain {
+        margin-inline-start: -12px;
       }
 
       .placeholder {
@@ -442,6 +491,10 @@ export class FuelRouteCard extends LitElement {
           grid-column: 3;
           grid-row: 1;
         }
+        .sign .report {
+          grid-column: 3;
+          grid-row: 2;
+        }
         .station {
           padding-inline: 12px;
         }
@@ -466,7 +519,7 @@ export class FuelRouteCard extends LitElement {
   @state() private searchError: unknown = null;
   @state() private searching = false;
   @state() private showAll = false;
-  @state() private pricesStale = false;
+  @state() private showAllUnpriced = false;
   @state() private planning = false;
   @state() private planError: unknown = null;
   @state() private pinning = false;
@@ -571,7 +624,6 @@ export class FuelRouteCard extends LitElement {
     const number = ++this.searchNumber;
     this.searching = true;
     this.searchError = null;
-    this.pricesStale = false;
     try {
       const stations = await this.adapter.findStations(target, {
         fuel_type: this.fuel,
@@ -591,6 +643,7 @@ export class FuelRouteCard extends LitElement {
     this.stations = stations;
     this.selectedId = stations[0]?.station_id ?? null;
     this.showAll = false;
+    this.showAllUnpriced = false;
   }
 
   private async plan(value: TripFormValue): Promise<void> {
@@ -612,7 +665,6 @@ export class FuelRouteCard extends LitElement {
       this.searchError = null;
       this.pinError = null;
       this.setStations(result.stations);
-      this.pricesStale = !result.prices_updated;
 
       const { save } = value;
       if (result.saved_route_id && save) {
@@ -859,10 +911,19 @@ export class FuelRouteCard extends LitElement {
     `;
   }
 
+  private get priced(): PricedStation[] {
+    return this.stations!.filter(hasPrice);
+  }
+
+  private get unpriced(): StationResult[] {
+    return this.stations!.filter((s) => !hasPrice(s));
+  }
+
   private renderResults() {
     if (this.searchError) return this.renderError(this.searchError, () => void this.search());
     if (!this.stations) return this.renderLoading();
-    const { stations, t, f } = this;
+    const { t, f } = this;
+    const stations = this.priced;
     const [cheapest] = stations;
     const selected = stations.find((s) => s.station_id === this.selectedId) ?? cheapest;
     return html`
@@ -874,34 +935,108 @@ export class FuelRouteCard extends LitElement {
             ? t.result(stations.length, cheapest.name, f.price(cheapest.price_eur).full)
             : ""}
         </p>
-        ${this.pricesStale ? html`<p class="note">${t.notUpdated}</p>` : nothing}
         ${selected
           ? html`${this.renderSign(selected, cheapest)} ${this.renderRoad(selected)}
-            ${this.renderList(selected)}`
+            ${this.renderList(selected)} ${this.renderFew()}`
           : this.renderEmpty()}
+        ${this.renderUnpriced()}
       </div>
     `;
   }
 
   private renderEmpty() {
     const { t, f } = this;
-    const wider = this.detourOptions.find((km) => km > this.detourKm);
+    const count = this.stations!.length;
     return html`
       <div class="empty">
-        <p>${t.empty(this.fuel, f.km(this.detourKm))}</p>
-        <p class="muted">${t.emptyHint}</p>
-        ${wider
-          ? html`<button
-            class="primary"
-            type="button"
-            @click=${() => {
-              this.detourKm = wider;
-              this.optionsChanged();
-            }}
-          >${t.widen(f.km(wider))}</button>`
-          : nothing}
+        <p>${count ? t.noPrices(count, this.fuel) : t.noStations(f.km(this.detourKm))}</p>
+        ${count ? this.renderUserReported() : nothing} ${this.renderWiden("primary")}
+      </div>
+      ${count ? this.renderRoad(null) : nothing}
+    `;
+  }
+
+  private renderFew() {
+    const count = this.priced.length;
+    if (count >= FEW_STATIONS) return nothing;
+    return html`
+      <div class="note few">
+        <p>${this.t.fewPrices(count)}</p>
+        ${this.renderUserReported()} ${this.renderWiden("plain")}
       </div>
     `;
+  }
+
+  /** Harvassa olevat hinnat löytyvät varmimmin suoraan suurimmalta etäisyydeltä. */
+  private renderWiden(style: "primary" | "plain") {
+    const max = this.adapter!.maxDetourKm;
+    if (this.detourKm >= max) return nothing;
+    return html`<button
+      class=${style}
+      type="button"
+      @click=${() => {
+        this.detourKm = max;
+        this.optionsChanged();
+      }}
+    >${this.t.widen(this.f.km(max))}</button>`;
+  }
+
+  private renderUserReported() {
+    return this.adapter!.priceSource.reportUrl
+      ? html`<p>${this.t.userReported}</p>`
+      : nothing;
+  }
+
+  private renderReport(station: StationResult, label: string) {
+    const url = this.adapter!.priceSource.reportUrl?.(station);
+    return url
+      ? html`<a
+        class="report"
+        href=${url}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label=${this.t.reportFor(station.name)}
+      >${label}</a>`
+      : nothing;
+  }
+
+  private renderUnpriced() {
+    const { t } = this;
+    const stations = this.unpriced;
+    if (!stations.length) return nothing;
+    const visible = this.showAllUnpriced ? stations : stations.slice(0, VISIBLE_STATIONS);
+    return html`
+      <div>
+        <h3 class="label">${t.unpriced(stations.length)}</h3>
+        <ul>
+          ${visible.map((s) =>
+            html`<li class="unpriced">
+              <span>
+                <strong>${s.name}</strong>
+                <span class="muted">${s.city ? `${s.city}, ` : ""}${this.fromRoute(s)}</span>
+              </span>
+              ${this.renderReport(s, t.report)}
+            </li>`
+          )}
+        </ul>
+        ${this.renderMore(stations.length, this.showAllUnpriced, () => {
+          this.showAllUnpriced = !this.showAllUnpriced;
+        })}
+      </div>
+    `;
+  }
+
+  private renderMore(count: number, open: boolean, toggle: () => void) {
+    const { t } = this;
+    if (count <= VISIBLE_STATIONS) return nothing;
+    return html`<button class="plain" type="button" aria-expanded=${open} @click=${toggle}>
+      ${open ? t.showFewer : t.showAll(count)}
+    </button>`;
+  }
+
+  private renderSource() {
+    const { label, url } = this.adapter!.priceSource;
+    return html`<a class="together" href=${url} target="_blank" rel="noopener noreferrer">${label}</a>`;
   }
 
   private renderPrice(eur: number) {
@@ -911,13 +1046,13 @@ export class FuelRouteCard extends LitElement {
   }
 
   /** Hintaero euroina yhdellä tankkauksella. Alle sentin eroa ei näytetä. */
-  private comparison(station: StationResult, cheapest: StationResult): string {
+  private comparison(station: PricedStation, cheapest: PricedStation): string {
     const { t, f, litres } = this;
     if (station !== cheapest) {
       const extra = (station.price_eur - cheapest.price_eur) * litres;
       return extra < 0.01 ? t.sameAsCheapest : t.dearer(f.euros(extra), f.integer(litres));
     }
-    const prices = this.stations!.map((s) => s.price_eur);
+    const prices = this.priced.map((s) => s.price_eur);
     const average = prices.reduce((sum, p) => sum + p, 0) / prices.length;
     const saving = (average - station.price_eur) * litres;
     return saving < 0.01 ? "" : t.saving(f.euros(saving), f.integer(litres));
@@ -929,7 +1064,11 @@ export class FuelRouteCard extends LitElement {
       : this.t.fromRoute(this.f.distance(station.distance_from_route_m));
   }
 
-  private renderSign(station: StationResult, cheapest: StationResult) {
+  private isOld(station: PricedStation): boolean {
+    return Date.now() - Date.parse(station.reported_at) > OLD_PRICE_MS;
+  }
+
+  private renderSign(station: PricedStation, cheapest: PricedStation) {
     const { t, f } = this;
     const { distance_m } = this.summary;
     const where = [
@@ -939,12 +1078,17 @@ export class FuelRouteCard extends LitElement {
       distance_m !== null && t.fromStart(f.distance(distance_m * station.route_fraction)),
     ].filter(Boolean).join(", ");
     const comparison = this.comparison(station, cheapest);
+    const kind = this.priced.length === 1
+      ? t.onlyPrice
+      : station === cheapest
+      ? t.cheapest
+      : t.selected;
     return html`
-      <section class="sign" aria-label=${station === cheapest ? t.cheapest : t.selected}>
+      <section class="sign" aria-label=${kind}>
         <div class="sign-inner">
           <div class="symbol">${pump}</div>
           <div>
-            <p class="kind">${station === cheapest ? t.cheapest : t.selected}</p>
+            <p class="kind">${kind}</p>
             <h3>${station.name}</h3>
             <p class="price">
               <span class="digits">${this.renderPrice(station.price_eur)}</span>
@@ -952,6 +1096,7 @@ export class FuelRouteCard extends LitElement {
             </p>
           </div>
           <div class="sign-facts">
+            <p class=${this.isOld(station) ? "old" : ""}>${t.reported(f.age(station.reported_at))}</p>
             <p>${where}</p>
             ${comparison ? html`<p>${comparison}</p>` : nothing}
           </div>
@@ -961,44 +1106,47 @@ export class FuelRouteCard extends LitElement {
             rel="noopener noreferrer"
             href="https://www.google.com/maps/dir/?api=1&destination=${station.lat},${station.lon}"
           >${t.navigate}</a>
+          ${this.renderReport(station, t.reportNew)}
         </div>
       </section>
     `;
   }
 
-  private renderRoad(selected: StationResult) {
+  private renderRoad(selected: PricedStation | null) {
     const { origin_name, destination_name } = this.summary;
     const percent = (s: StationResult) => Math.min(1, Math.max(0, s.route_fraction)) * 100;
-    const at = percent(selected);
+    const at = selected ? percent(selected) : 0;
     // Hintalappu on aseman kohdalla, mutta päissä se siirtyy sivuun pysyäkseen kortilla.
     const shift = at < 8 ? 0 : at > 92 ? 100 : 50;
     return html`
-      <div class="road" aria-hidden="true">
+      <div class="road ${selected ? "" : "bare"}" aria-hidden="true">
         <div class="track">
           ${this.stations!.map((s) =>
             html`<span
-              class="stop ${s === selected ? "selected" : ""}"
+              class="stop ${s === selected ? "selected" : hasPrice(s) ? "" : "no-price"}"
               style="left:${percent(s)}%"
             ></span>`
           )}
-          <span class="tag" style="left:${at}%;translate:-${shift}% 0"
-            >${this.f.price(selected.price_eur).full}</span>
+          ${selected
+            ? html`<span class="tag" style="left:${at}%;translate:-${shift}% 0"
+              >${this.f.price(selected.price_eur).full}</span>`
+            : nothing}
         </div>
         <div class="ends muted"><span>${origin_name}</span><span>${destination_name}</span></div>
       </div>
     `;
   }
 
-  private renderList(selected: StationResult) {
+  private renderList(selected: PricedStation) {
     const { t, f } = this;
-    const stations = this.stations!;
+    const stations = this.priced;
     const visible = this.showAll ? stations : stations.slice(0, VISIBLE_STATIONS);
     return html`
       <div>
         <h3 class="label">${t.stations}</h3>
         <ol>
           ${visible.map((s) => {
-            const old = Date.now() - Date.parse(s.reported_at) > OLD_PRICE_MS;
+            const old = this.isOld(s);
             return html`<li>
               <button
                 class="station"
@@ -1016,14 +1164,7 @@ export class FuelRouteCard extends LitElement {
             </li>`;
           })}
         </ol>
-        ${stations.length > VISIBLE_STATIONS
-          ? html`<button
-            class="plain"
-            type="button"
-            aria-expanded=${this.showAll}
-            @click=${() => (this.showAll = !this.showAll)}
-          >${this.showAll ? t.showFewer : t.showAll(stations.length)}</button>`
-          : nothing}
+        ${this.renderMore(stations.length, this.showAll, () => (this.showAll = !this.showAll))}
       </div>
     `;
   }
@@ -1034,10 +1175,11 @@ export class FuelRouteCard extends LitElement {
     return html`
       <footer>
         ${isDemo ? html`<p>${t.demo}</p>` : nothing}
+        <p>${t.prices} ${this.renderSource()}</p>
         <p>${t.distanceNote}</p>
         ${attributions.length
           ? html`<p>${attributions.map(({ label, url }, i) =>
-            html`${i ? ", " : ""}<a class="together" href=${url} target="_blank" rel="noopener noreferrer">${label}</a>`
+            html`${i ? ", " : ""}<a href=${url} target="_blank" rel="noopener noreferrer">${label}</a>`
           )}</p>`
           : nothing}
       </footer>
