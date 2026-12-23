@@ -1,0 +1,227 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add your key",
+        "description": "Route lines and place search come from OpenRouteService. Create a free account at [account.heigit.org]({sign_up_url}) and copy your API key.",
+        "data": {
+          "api_key": "OpenRouteService key"
+        },
+        "data_description": {
+          "api_key": "The key is stored only in Home Assistant."
+        }
+      },
+      "reconfigure": {
+        "title": "Change the key",
+        "description": "Route lines and place search come from OpenRouteService. Create a free account at [account.heigit.org]({sign_up_url}) and copy your API key.",
+        "data": {
+          "api_key": "OpenRouteService key"
+        },
+        "data_description": {
+          "api_key": "The key is stored only in Home Assistant."
+        }
+      },
+      "reauth_confirm": {
+        "title": "The key no longer works",
+        "description": "Route lines and place search come from OpenRouteService. Create a free account at [account.heigit.org]({sign_up_url}) and copy your API key.",
+        "data": {
+          "api_key": "OpenRouteService key"
+        },
+        "data_description": {
+          "api_key": "The key is stored only in Home Assistant."
+        }
+      }
+    },
+    "error": {
+      "api_key": "The key was not accepted. Check that you copied all of it.",
+      "unavailable": "The service is not responding right now. Try again in a moment."
+    },
+    "abort": {
+      "reconfigure_successful": "The key has been changed.",
+      "reauth_successful": "The key has been changed.",
+      "single_instance_allowed": "Reittitankkaus is already set up. Add a new route on the integration's page."
+    }
+  },
+  "config_subentries": {
+    "route": {
+      "initiate_flow": {
+        "user": "Add route",
+        "reconfigure": "Edit route"
+      },
+      "entry_type": "Route",
+      "step": {
+        "user": {
+          "title": "New route",
+          "description": "The route line is fetched once, when you save the route.",
+          "data": {
+            "name": "Name",
+            "origin": "From",
+            "destination": "To",
+            "fuel_type": "Fuel",
+            "max_detour_km": "Max. from route"
+          },
+          "data_description": {
+            "name": "For example Commute. Shown on the card and in the sensors.",
+            "origin": "Choose a zone, or type a place or an address.",
+            "destination": "Choose a zone, or type a place or an address.",
+            "fuel_type": "The fuel whose cheapest price the sensors show.",
+            "max_detour_km": "How far from the route a station may be, in a straight line."
+          }
+        },
+        "reconfigure": {
+          "title": "Edit route",
+          "description": "The route line is fetched again only if you change the start or the destination.",
+          "data": {
+            "name": "Name",
+            "origin": "From",
+            "destination": "To",
+            "fuel_type": "Fuel",
+            "max_detour_km": "Max. from route"
+          },
+          "data_description": {
+            "name": "For example Commute. Shown on the card and in the sensors.",
+            "origin": "Choose a zone, or type a place or an address.",
+            "destination": "Choose a zone, or type a place or an address.",
+            "fuel_type": "The fuel whose cheapest price the sensors show.",
+            "max_detour_km": "How far from the route a station may be, in a straight line."
+          }
+        },
+        "places": {
+          "title": "Choose the place",
+          "description": "Several places match the name.",
+          "data": {
+            "origin": "From",
+            "destination": "To"
+          },
+          "data_description": {
+            "origin": "Choose the right starting point.",
+            "destination": "Choose the right destination."
+          }
+        }
+      },
+      "error": {
+        "api_key": "OpenRouteService does not accept the key. Change it in the integration's settings.",
+        "unavailable": "The service is not responding right now. Try again in a moment.",
+        "quota": "The key's daily limit is reached. Try again tomorrow.",
+        "route_not_found": "No route found between these places.",
+        "place_not_found": "Place not found. Choose a zone from the list, or type the name of the place and its town.",
+        "name_required": "Give the route a name."
+      },
+      "abort": {
+        "reconfigure_successful": "The route has been updated."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "cheapest_price": {
+        "name": "Cheapest price",
+        "state_attributes": {
+          "station": {
+            "name": "Station"
+          },
+          "city": {
+            "name": "Town"
+          },
+          "fuel_type": {
+            "name": "Fuel"
+          },
+          "distance_from_route_m": {
+            "name": "Distance from route (m)"
+          },
+          "reported_at": {
+            "name": "Price reported"
+          },
+          "navigation_url": {
+            "name": "Directions"
+          },
+          "report_url": {
+            "name": "Report price"
+          }
+        }
+      },
+      "cheapest_station": {
+        "name": "Cheapest station"
+      },
+      "price_reported": {
+        "name": "Price reported"
+      },
+      "priced_stations": {
+        "name": "Stations with a price",
+        "state_attributes": {
+          "stations": {
+            "name": "Stations along the route"
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "api_key": {
+      "message": "OpenRouteService does not accept the key. Change it in the integration's settings."
+    },
+    "unavailable": {
+      "message": "The service is not responding right now. Try again in a moment."
+    },
+    "quota": {
+      "message": "The key's daily limit is reached. Try again tomorrow."
+    },
+    "route_not_found": {
+      "message": "No route found between these places."
+    },
+    "place_not_found": {
+      "message": "Place not found: {place}"
+    },
+    "not_loaded": {
+      "message": "Reittitankkaus is not loaded. Check the integration's status."
+    },
+    "unknown_route": {
+      "message": "The device is not a Reittitankkaus route."
+    },
+    "prices_unavailable": {
+      "message": "Could not get prices from {source}."
+    }
+  },
+  "services": {
+    "search": {
+      "name": "Find the cheapest along a trip",
+      "description": "Finds the route of a new trip and the stations along it. Makes one routing request.",
+      "fields": {
+        "origin": {
+          "name": "From",
+          "description": "A place, an address or an entity (zone, person or device tracker), for example zone.home."
+        },
+        "destination": {
+          "name": "To",
+          "description": "A place, an address or an entity (zone, person or device tracker)."
+        },
+        "fuel_type": {
+          "name": "Fuel",
+          "description": "95E10, 98E5 or Diesel."
+        },
+        "max_detour_km": {
+          "name": "Max. from route",
+          "description": "The station's greatest straight-line distance from the route."
+        }
+      }
+    },
+    "get_stations": {
+      "name": "Get a route's stations",
+      "description": "Returns the stations along a saved route, cheapest first. Makes no network requests.",
+      "fields": {
+        "device_id": {
+          "name": "Route",
+          "description": "A saved route."
+        },
+        "fuel_type": {
+          "name": "Fuel",
+          "description": "The route's own fuel when empty."
+        },
+        "max_detour_km": {
+          "name": "Max. from route",
+          "description": "The route's own distance when empty."
+        }
+      }
+    }
+  }
+}

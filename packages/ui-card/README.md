@@ -27,7 +27,7 @@ document.body.append(card);
 
 `refresh()` hakee nykyisen reitin hinnat uudelleen.
 
-Oman kartan voi antaa kortille paikkaan `slot="map"`. Tapahtuma `results-change` kertoo reitin, asemat ja valitun aseman (`CardResults`), ja `select(stationId)` korostaa kartalta valitun aseman. Esimerkki on tiedostossa `apps/web/src/app.ts`.
+Oman kartan voi antaa kortille paikkaan `slot="map"`. Tapahtuma `results-change` kertoo reitin, asemat ja valitun aseman (`CardResults`), ja `select(stationId)` korostaa kartalta valitun aseman. Valmis kartta on `RouteMap` (`@reittitankkaus/ui-card/map` ja tyylit `@reittitankkaus/ui-card/map.css`). Esimerkki on tiedostossa `apps/web/src/app.ts`.
 
 ## Toiminta
 
@@ -39,6 +39,7 @@ Oman kartan voi antaa kortille paikkaan `slot="map"`. Tapahtuma `results-change`
 - Jos hintoja on alle kolme, kortti kertoo siitä ja tarjoaa hakua suurimmalta etäisyydeltä.
 - Adapteri ilmoittaa odotetut virheet `AdapterError`-luokalla, ja kortti näyttää niille oman tekstin.
 - Reitin voi poistaa kortilta, jos adapterilla on `deleteRoute`.
+- Kun adapterin `canManageRoutes` on `false`, tallennus, oletuksen vaihto ja poisto ovat piilossa.
 - Kortti käyttää Home Assistantin teeman muuttujia, kun ne ovat olemassa.
 
 ## Kehitys

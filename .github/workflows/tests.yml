@@ -54,6 +54,43 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run web:test
 
+  ha-card:
+    name: Home Assistant -kortti
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run ha-card:check
+      - run: npm run ha-card:build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run ha-card:test
+
+  integration:
+    name: Integraatio (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.13 on vanhin tuettu Home Assistant, 3.14 nykyinen.
+        python-version: ["3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements_test.txt
+      - run: pip install -r requirements_test.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest -q
+
   supabase:
     name: Tietokanta ja Edge Functions
     runs-on: ubuntu-latest

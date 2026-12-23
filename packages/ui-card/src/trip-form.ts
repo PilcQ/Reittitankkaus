@@ -62,6 +62,7 @@ export class TripForm extends LitElement {
   @property({ attribute: false }) t!: Strings;
   @property({ type: Boolean }) busy = false;
   @property({ type: Boolean }) cancellable = false;
+  @property({ type: Boolean }) canSave = true;
   @property() error = "";
 
   @state() private origin: PlaceChoice | null = "current";
@@ -124,15 +125,19 @@ export class TripForm extends LitElement {
             @place-change=${(e: CustomEvent<PlaceChoice | null>) => (this.destination = e.detail)}
           ></fuel-route-place-field>
         </div>
-        <label class="check">
-          <input
-            id="save"
-            type="checkbox"
-            .checked=${this.saving}
-            @change=${(e: Event) => (this.saving = (e.target as HTMLInputElement).checked)}
-          />
-          ${t.saveRoute}
-        </label>
+        ${this.canSave
+          ? html`
+            <label class="check">
+              <input
+                id="save"
+                type="checkbox"
+                .checked=${this.saving}
+                @change=${(e: Event) => (this.saving = (e.target as HTMLInputElement).checked)}
+              />
+              ${t.saveRoute}
+            </label>
+          `
+          : nothing}
         ${this.saving
           ? html`
             <div class="field">

@@ -1,0 +1,201 @@
+/*
+ * Kartan ulkoasu. Värit tulevat muuttujista --surface, --ink, --line ja --accent
+ * (src/styles.ts). Leafletin oma tyyli ladataan erikseen tasoon (@layer), jotta nämä voittavat.
+ */
+.route-map {
+  /* Leafletin suuret z-index-arvot pysyvät kartan sisällä. */
+  isolation: isolate;
+  position: relative;
+  height: 320px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+
+  &[popover] {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+  }
+}
+.map-canvas {
+  height: 100%;
+  background: light-dark(#dfe3e6, #22262b);
+  font: inherit;
+}
+.map-full {
+  position: absolute;
+  z-index: 1000;
+  top: max(10px, env(safe-area-inset-top));
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.route-map .leaflet-bar {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+
+  a {
+    width: 44px;
+    height: 44px;
+    border-color: var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    line-height: 42px;
+  }
+  a.leaflet-disabled {
+    color: var(--muted);
+  }
+}
+.route-map .leaflet-control-attribution {
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  color: var(--ink);
+  font-size: 0.75rem;
+
+  a {
+    color: inherit;
+    text-decoration: underline;
+  }
+}
+.route-map[data-theme="light"] {
+  color-scheme: light;
+}
+.route-map[data-theme="dark"] {
+  color-scheme: dark;
+
+  .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.88);
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .route-map:not([data-theme="light"]) .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.88);
+  }
+}
+/* Yksi sormi vierittää sivua ja kaksi siirtää ja zoomaa karttaa. */
+.route-map.two-fingers:not([popover]) .map-canvas {
+  touch-action: pan-x pan-y;
+}
+.route-edge {
+  stroke: #fff;
+}
+.route-line {
+  stroke: #0a4c9b;
+}
+
+/* Hinnan tuoreus, samat värit kuin kortissa. */
+.fresh {
+  --freshness: light-dark(#1a7f37, #4ac26b);
+}
+.aging {
+  --freshness: light-dark(#e07b00, #f5a742);
+}
+.old {
+  --freshness: light-dark(#c8281e, #ff6b61);
+}
+.station-pin:not(.no-price) span::before,
+.popup-age::before {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--freshness);
+}
+
+.station-pin {
+  /* Hintalappu on vaalea myös tummassa teemassa. */
+  color-scheme: light;
+  display: grid;
+  place-items: center;
+
+  span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 24px;
+    border: 2px solid #0a4c9b;
+    border-radius: 5px;
+    background: #fff;
+    color: #0a3a78;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  &.selected span {
+    height: 28px;
+    border-color: #fff;
+    background: #0a4c9b;
+    box-shadow: 0 0 0 1px #0a4c9b, 0 2px 6px rgb(0 0 0 / 0.4);
+    color: #fff;
+
+    &::before {
+      box-shadow: 0 0 0 2px #fff;
+      margin-right: 7px;
+    }
+  }
+  &.no-price span {
+    width: 14px;
+    height: 14px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: #4a4f57;
+  }
+}
+
+.station-popup {
+  .leaflet-popup-content-wrapper,
+  .leaflet-popup-tip {
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .leaflet-popup-content {
+    margin: 14px 18px 6px;
+    font-size: 0.875rem;
+  }
+  .leaflet-popup-content > div {
+    display: grid;
+    line-height: 1.4;
+  }
+  strong {
+    padding-right: 20px;
+    font-size: 1rem;
+  }
+  .popup-price {
+    font-size: 1.25rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .leaflet-popup-content a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  a.leaflet-popup-close-button {
+    width: 44px;
+    height: 44px;
+    color: var(--ink);
+    font-size: 22px;
+    line-height: 40px;
+  }
+}

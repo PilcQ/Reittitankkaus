@@ -1,0 +1,135 @@
+blueprint:
+  name: Reittitankkaus – halvin asema lähtiessä / cheapest station on departure
+  description: >-
+    Kun henkilö lähtee valitulta alueelta, esimerkiksi töistä, puhelimeen tulee reitin halvin
+    asema. Ilmoitus avaa ajo-ohjeen asemalle. Jos reitillä ei ole hintaa, ilmoitusta ei lähetetä.
+
+
+    When a person leaves a zone, for example work, the phone gets the cheapest station along the
+    route. Tapping the notification opens directions. No message when the route has no price.
+  domain: automation
+  author: PilcQ
+  source_url: https://github.com/PilcQ/Reittitankkaus/blob/main/blueprints/automation/reittitankkaus/departure.yaml
+  homeassistant:
+    min_version: "2026.2.0"
+  input:
+    person:
+      name: Henkilö / Person
+      description: Henkilön sijainnin pitää tulla puhelimesta. / The location must come from a phone.
+      selector:
+        entity:
+          filter:
+            - domain: [person, device_tracker]
+    zone:
+      name: Alue, jolta lähdetään / Zone to leave
+      default: zone.home
+      selector:
+        entity:
+          filter:
+            - domain: zone
+    price_sensor:
+      name: Reitin halvin hinta / Cheapest price of the route
+      description: >-
+        Valitse reitin sensori Halvin hinta. / Choose the Cheapest price sensor of the route.
+      selector:
+        entity:
+          filter:
+            - integration: reittitankkaus
+              domain: sensor
+    after:
+      name: Aikaisintaan / Not before
+      default: "00:00:00"
+      selector:
+        time: {}
+    before:
+      name: Viimeistään / Not after
+      default: "23:59:59"
+      selector:
+        time: {}
+    weekdays:
+      name: Päivät / Days
+      default: [mon, tue, wed, thu, fri, sat, sun]
+      selector:
+        select:
+          multiple: true
+          options:
+            - {value: mon, label: Maanantai / Monday}
+            - {value: tue, label: Tiistai / Tuesday}
+            - {value: wed, label: Keskiviikko / Wednesday}
+            - {value: thu, label: Torstai / Thursday}
+            - {value: fri, label: Perjantai / Friday}
+            - {value: sat, label: Lauantai / Saturday}
+            - {value: sun, label: Sunnuntai / Sunday}
+    max_age:
+      name: Hinnan suurin ikä / Oldest price
+      default: 7
+      selector:
+        number:
+          min: 1
+          max: 30
+          unit_of_measurement: pv / d
+    notify_device:
+      name: Puhelin / Phone
+      description: Laite, jossa on Home Assistant -sovellus. / A device with the Home Assistant app.
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    title:
+      name: Otsikko / Title
+      default: "⛽ Halvin tankkaus matkan varrella"
+      selector:
+        text: {}
+    message:
+      name: Viesti / Message
+      description: >-
+        Voit käyttää muuttujia station, city, fuel, price ja days (hinnan ikä päivinä).
+        / You can use the variables station, city, fuel, price and days (age of the price in days).
+      default: >-
+        {{ station }}, {{ city }}: {{ fuel }} {{ price }} €/l,
+        ilmoitettu {{ 'tänään' if days == 0 else days ~ ' pv sitten' }}.
+      selector:
+        template: {}
+
+mode: single
+max_exceeded: silent
+
+triggers:
+  # Aluelaukaisin vertaa kahta sijaintia, joten se ei reagoi käynnistykseen eikä katkoon.
+  - trigger: zone
+    entity_id: !input person
+    zone: !input zone
+    event: leave
+
+variables:
+  price_sensor: !input price_sensor
+  max_age: !input max_age
+
+conditions:
+  - condition: time
+    after: !input after
+    before: !input before
+    weekday: !input weekdays
+  - condition: template
+    value_template: >-
+      {% set reported = state_attr(price_sensor, 'reported_at') %}
+      {{ is_number(states(price_sensor)) and reported is not none
+         and now() - as_datetime(reported) <= timedelta(days=max_age | int) }}
+
+actions:
+  - variables:
+      station: "{{ state_attr(price_sensor, 'station') }}"
+      city: "{{ state_attr(price_sensor, 'city') }}"
+      fuel: "{{ state_attr(price_sensor, 'fuel_type') }}"
+      price: "{{ ('%.3f' | format(states(price_sensor) | float)) | replace('.', ',') }}"
+      days: "{{ (now() - as_datetime(state_attr(price_sensor, 'reported_at'))).days }}"
+      url: "{{ state_attr(price_sensor, 'navigation_url') }}"
+  - domain: mobile_app
+    type: notify
+    device_id: !input notify_device
+    title: !input title
+    message: !input message
+    data:
+      tag: "{{ 'reittitankkaus-' ~ price_sensor }}"
+      url: "{{ url }}"
+      clickAction: "{{ url }}"

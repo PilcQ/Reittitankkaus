@@ -356,3 +356,22 @@ it("näyttää englanninkieliset tekstit muulla kuin suomen kielellä", async ()
   expect(text($(card, ".sign .kind"))).toBe("Cheapest along the route");
   expect(text($(card, ".digits"))).toContain("1.824");
 });
+
+describe("käyttöoikeudet ja päivitys", () => {
+  it("piilottaa tallennuksen, oletuksen ja poiston, kun reittejä ei saa muuttaa", async () => {
+    const card = await mount(Object.assign(new MockAdapter(0), { canManageRoutes: false }));
+    expect(signName(card)).toBe("Marjamäen Kylmäasema");
+    expect($(card, ".pin")).toBeNull();
+    expect(button(card, "Poista reitti")).toBeUndefined();
+    await openForm(card);
+    expect($($(card, "fuel-route-trip-form"), "#save")).toBeNull();
+  });
+
+  it("pitää itse valitun aseman päivityksessä", async () => {
+    const card = await mount();
+    card.select(1);
+    await card.refresh();
+    await card.updateComplete;
+    expect(signName(card)).toBe("Tolppa Hatanpää");
+  });
+});

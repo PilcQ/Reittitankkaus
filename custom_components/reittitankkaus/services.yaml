@@ -1,0 +1,44 @@
+search:
+  fields:
+    origin:
+      required: true
+      example: person.matkaaja
+      selector:
+        text:
+    destination:
+      required: true
+      example: Hämeenlinna
+      selector:
+        text:
+    fuel_type:
+      default: "95E10"
+      selector:
+        select:
+          options: ["95E10", "98E5", "Diesel"]
+    max_detour_km:
+      default: 2
+      selector:
+        number:
+          min: 0.5
+          max: 20
+          step: 0.5
+          unit_of_measurement: km
+get_stations:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: reittitankkaus
+    fuel_type:
+      selector:
+        select:
+          options: ["95E10", "98E5", "Diesel"]
+    max_detour_km:
+      selector:
+        number:
+          min: 0.5
+          max: 20
+          step: 0.5
+          unit_of_measurement: km

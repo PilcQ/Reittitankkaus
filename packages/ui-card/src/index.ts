@@ -6,6 +6,7 @@ export { AdapterError, type AdapterErrorCode, type FuelRouteAdapter, type PriceS
 export { type CardLocale, Formatter, type Freshness, freshness } from "./format.ts";
 export { clearLastSearch } from "./last-search.ts";
 export { LITRAHINTA } from "./litrahinta.ts";
+export { theme as themeStyles } from "./styles.ts";
 export * from "./types.ts";
 export { FuelRouteCard };
 

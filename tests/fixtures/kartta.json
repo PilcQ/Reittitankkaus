@@ -1,0 +1,11 @@
+{
+  "fields": ["id", "name", "slug", "city", "lat", "lon", "p95", "p98", "pdiesel", "country", "t95", "t98", "tdiesel"],
+  "stations": [
+    [1, "Testi Etelä", "e", "Helsinki", 60.302, 24.9, 1899, 1999, 1799, "FI", 1798000000, 1798000000, 1798000000],
+    [2, "Testi Keski", "k", "Hyvinkää", 60.63, 24.91, 1849, null, 1759, "FI", 1797900000, null, 1797900000],
+    [3, "Testi Vanha", "v", "Riihimäki", 60.74, 24.9, 1499, null, null, "FI", 1790000000, null, null],
+    [4, "Testi Hinnaton", "h", "Riihimäki", 60.75, 24.905, null, null, null, "FI", null, null, null],
+    [5, "Testi Kaukana", "f", "Lahti", 60.98, 25.66, 1399, null, 1299, "FI", 1798000000, null, 1798000000],
+    [6, "Ei sijaintia", "x", "Oulu", null, null, 1199, null, null, "FI", 1798000000, null, null]
+  ]
+}

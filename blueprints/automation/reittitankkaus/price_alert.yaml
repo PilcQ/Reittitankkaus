@@ -1,0 +1,95 @@
+blueprint:
+  name: Reittitankkaus – hinta laski rajan alle / price below limit
+  description: >-
+    Lähettää puhelimeen ilmoituksen, kun reitin halvin hinta laskee valitun rajan alle.
+    Ilmoitus avaa ajo-ohjeen asemalle. Uusi ilmoitus tulee vasta, kun hinta on käynyt rajan
+    yläpuolella tai reitille on ilmoitettu uusi hinta.
+
+
+    Sends a phone notification when the cheapest price along a route drops below your limit.
+    Tapping it opens directions to the station.
+  domain: automation
+  author: PilcQ
+  source_url: https://github.com/PilcQ/Reittitankkaus/blob/main/blueprints/automation/reittitankkaus/price_alert.yaml
+  homeassistant:
+    min_version: "2026.2.0"
+  input:
+    price_sensor:
+      name: Reitin halvin hinta / Cheapest price of the route
+      description: >-
+        Valitse reitin sensori Halvin hinta. / Choose the Cheapest price sensor of the route.
+      selector:
+        entity:
+          filter:
+            - integration: reittitankkaus
+              domain: sensor
+    limit:
+      name: Hintaraja / Price limit
+      default: 1.7
+      selector:
+        number:
+          min: 0.5
+          max: 4
+          step: 0.001
+          mode: box
+          unit_of_measurement: €/l
+    notify_device:
+      name: Puhelin / Phone
+      description: Laite, jossa on Home Assistant -sovellus. / A device with the Home Assistant app.
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    title:
+      name: Otsikko / Title
+      default: "⛽ Halpaa polttoainetta reitillä"
+      selector:
+        text: {}
+    message:
+      name: Viesti / Message
+      description: >-
+        Voit käyttää muuttujia station, city, fuel, price ja days (hinnan ikä päivinä).
+        / You can use the variables station, city, fuel, price and days (age of the price in days).
+      default: >-
+        {{ station }}, {{ city }}: {{ fuel }} {{ price }} €/l,
+        ilmoitettu {{ 'tänään' if days == 0 else days ~ ' pv sitten' }}.
+      selector:
+        template: {}
+
+mode: single
+max_exceeded: silent
+
+triggers:
+  - trigger: numeric_state
+    entity_id: !input price_sensor
+    below: !input limit
+
+conditions:
+  # Uudelleenkäynnistyksen tai katkon jälkeen vanha hinta palaa ilman ilmoitusta. Jos reitillä
+  # ei ollut hintaa, ilmoitetaan vain juuri annetusta hinnasta, josta ei ole vielä kerrottu.
+  - condition: template
+    value_template: >-
+      {% set reported = trigger.to_state.attributes.reported_at | default('') | as_datetime(none) %}
+      {% set last = this.attributes.last_triggered | default(none) %}
+      {{ trigger.from_state is not none and (
+           trigger.from_state.state not in ['unknown', 'unavailable']
+           or (reported is not none and reported > now() - timedelta(hours=3)
+               and (last is none or reported > last))) }}
+
+actions:
+  - variables:
+      station: "{{ trigger.to_state.attributes.station }}"
+      city: "{{ trigger.to_state.attributes.city }}"
+      fuel: "{{ trigger.to_state.attributes.fuel_type }}"
+      price: "{{ ('%.3f' | format(trigger.to_state.state | float)) | replace('.', ',') }}"
+      days: "{{ (now() - as_datetime(trigger.to_state.attributes.reported_at)).days }}"
+      url: "{{ trigger.to_state.attributes.navigation_url }}"
+  - domain: mobile_app
+    type: notify
+    device_id: !input notify_device
+    title: !input title
+    message: !input message
+    data:
+      tag: "{{ 'reittitankkaus-' ~ trigger.entity_id }}"
+      url: "{{ url }}"
+      clickAction: "{{ url }}"

@@ -5,11 +5,11 @@ import {
   Formatter,
   type FuelRouteCard,
 } from "@reittitankkaus/ui-card";
+import { RouteMap } from "@reittitankkaus/ui-card/map";
 import { html, LitElement, nothing } from "lit";
 import { property, query, state } from "lit/decorators.js";
 import { type AppStrings, appStrings } from "./i18n.ts";
 import { dismissInstall, type InstallHint, watchInstall } from "./install.ts";
-import { RouteMap } from "./route-map.ts";
 import "./sign-in.ts";
 import { SupabaseAdapter } from "./supabase-adapter.ts";
 import { weeklyUsers } from "./users.ts";
@@ -37,7 +37,6 @@ export class FuelRouteApp extends LitElement {
   private format!: Formatter;
   private map: RouteMap | null = null;
   private userId: string | null = null;
-  private shownLine = "";
   private hiddenAt = 0;
 
   protected override createRenderRoot() {
@@ -81,30 +80,16 @@ export class FuelRouteApp extends LitElement {
   }
 
   private open(): void {
-    this.map ??= new RouteMap(this.t, this.format, (id) => this.card?.select(id));
-    this.shownLine = "";
-    this.map.setLine([]);
-    this.map.setStations([], null);
+    this.map ??= new RouteMap(this.language, this.format, (id) => this.card?.select(id));
+    this.map.clear();
     this.adapter = new SupabaseAdapter(this.client, this.t.currentLocation);
     this.view = "signed-in";
   }
 
-  private onResults({ target, stations, selected_id }: CardResults): void {
-    const map = this.map!;
+  private onResults(results: CardResults): void {
     const adapter = this.adapter;
-    const key = !target ? "" : target.kind === "saved" ? target.route_id : JSON.stringify(target.line);
-    if (key !== this.shownLine) {
-      this.shownLine = key;
-      this.lineFailed = false;
-      map.setLine([]);
-      if (target && adapter) {
-        adapter.getLine(target).then(
-          (line) => key === this.shownLine && map.setLine(line),
-          () => key === this.shownLine && (this.lineFailed = true),
-        );
-      }
-    }
-    map.setStations(stations ?? [], selected_id);
+    if (!adapter) return;
+    this.map!.show(results, (target) => adapter.getLine(target), (failed) => (this.lineFailed = failed));
   }
 
   private async signOut(): Promise<void> {
