@@ -1,6 +1,7 @@
 import { assert, assertAlmostEquals, assertEquals, assertRejects, assertThrows } from "jsr:@std/assert@1";
 import { distanceM, simplifyLine, splitLine } from "./geo.ts";
 import { HERE_MAX_RADIUS_M, HerePriceProvider, mapHerePrices } from "./here.ts";
+import { LitrahintaPriceProvider } from "./litrahinta.ts";
 import { OpenRouteService, RouteNotFoundError } from "./ors.ts";
 import { parseRouteSearch, secretsMatch } from "./request.ts";
 import { InputError, type Position, UpstreamError } from "./types.ts";
@@ -97,6 +98,31 @@ Deno.test("HERE: virhe ei paljasta avainta", async () => {
     );
     assert(!`${error.message}${error.stack}`.includes("SALAINEN"));
   }
+});
+
+Deno.test("Litrahinta: yksiköt, rajaus reitille ja yksi haku", async () => {
+  let calls = 0;
+  const fetchFn = (() => {
+    calls++;
+    return Promise.resolve(Response.json({
+      fields: ["id", "name", "slug", "city", "lat", "lon", "p95", "p98", "pdiesel", "country", "t95", "t98", "tdiesel"],
+      stations: [
+        [3, "Lähellä", "l", "Turku", 60.71, 24.5, 2099, null, 2299, "FI", 1795780140, null, 1795780140],
+        [4, "Hinnaton", "h", "Turku", 60.7, 24.9, null, null, null, "FI", null, null, null],
+        [5, "Kaukana", "k", "Oulu", 65, 25.5, 1999, null, null, "FI", 1795780140, null, null],
+      ],
+    }));
+  }) as typeof fetch;
+  const provider = new LitrahintaPriceProvider("https://l.test", fetchFn);
+  const found = await provider.fetchAlongLine([[24, 60.7], [25, 60.7]], 2000);
+  assertEquals(found.map((s) => s.name), ["Lähellä", "Hinnaton"]);
+  assertEquals(found[0].prices, [
+    { fuel_type: "95E10", price_eur: 2.099, reported_at: "2026-11-27T11:49:00.000Z" },
+    { fuel_type: "Diesel", price_eur: 2.299, reported_at: "2026-11-27T11:49:00.000Z" },
+  ]);
+  assertEquals(found[1].prices, []);
+  await provider.fetchAlongLine([[25, 64.9], [26, 65.1]], 5000);
+  assertEquals(calls, 1);
 });
 
 Deno.test("OpenRouteService: viiva ilman korkeutta ja virheet", async () => {

@@ -1,4 +1,5 @@
 import { HerePriceProvider } from "./here.ts";
+import { LitrahintaPriceProvider } from "./litrahinta.ts";
 import type { PriceProvider } from "./types.ts";
 
 export function requireEnv(name: string): string {
@@ -13,6 +14,8 @@ export function createPriceProvider(): PriceProvider {
   switch (name) {
     case "here":
       return new HerePriceProvider(requireEnv("HERE_API_KEY"), Deno.env.get("HERE_BASE_URL"));
+    case "litrahinta":
+      return new LitrahintaPriceProvider(Deno.env.get("LITRAHINTA_BASE_URL"));
     default:
       throw new Error(`Tuntematon hintalähde: ${name}`);
   }

@@ -78,3 +78,12 @@ export function splitLine(line: Position[], maxLengthM: number): Position[][] {
   if (current.length > 1) parts.push(current);
   return parts;
 }
+
+/** Pisteen lyhin etäisyys viivaan metreinä. */
+export function distanceToLineM(point: Position, line: Position[]): number {
+  let min = Infinity;
+  for (let i = 1; i < line.length; i++) {
+    min = Math.min(min, distanceToSegmentM(point, line[i - 1], line[i]));
+  }
+  return min;
+}
