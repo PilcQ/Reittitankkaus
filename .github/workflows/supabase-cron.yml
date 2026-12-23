@@ -5,14 +5,14 @@ name: Supabase cron
 # Asetukset (Settings > Secrets and variables > Actions):
 #   vars.SUPABASE_URL                 esim. https://xxxx.supabase.co
 #   vars.SUPABASE_PUBLISHABLE_KEY     julkaistava avain (sb_publishable_...)
-#   vars.PRICE_SYNC_ENABLED           "true", kun sync-prices on julkaistu (vaihe 2)
+#   vars.PRICE_SYNC_ENABLED           "true", kun sync-prices on julkaistu
 #   secrets.SYNC_PRICES_SECRET        sama salaisuus kuin sync-prices-funktiolla
 #
 # Työt ohitetaan, kunnes muuttujat on asetettu.
 
 on:
   schedule:
-    - cron: "17 3,9,14,19 * * *" # UTC
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -50,7 +50,6 @@ jobs:
       SUPABASE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
       SYNC_SECRET: ${{ secrets.SYNC_PRICES_SECRET }}
     steps:
-      # Ei automaattista uusintaa: jokainen kutsu voi kuluttaa hintalähteen kiintiötä.
       - name: Kutsu sync-prices-funktiota
         run: |
           curl --fail-with-body --silent --show-error --max-time 300 \

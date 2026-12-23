@@ -1,8 +1,6 @@
-import { distanceToLineM, simplifyLine } from "./geo.ts";
 import {
   FUEL_TYPES,
   type FuelType,
-  type Position,
   type PriceProvider,
   type StationPrices,
   UpstreamError,
@@ -18,7 +16,6 @@ const COLUMNS: Record<FuelType, { price: string; time: string }> = {
   "98E5": { price: "p98", time: "t98" },
   "Diesel": { price: "pdiesel", time: "tdiesel" },
 };
-const SIMPLIFY_TOLERANCE_M = 100;
 
 interface Feed {
   fields: string[];
@@ -53,26 +50,17 @@ export function mapLitrahinta(feed: Feed): StationPrices[] {
 
 export class LitrahintaPriceProvider implements PriceProvider {
   readonly id = "litrahinta";
-  private stations?: Promise<StationPrices[]>;
 
   constructor(
     private readonly baseUrl = "https://litrahinta.net",
     private readonly fetchFn: typeof fetch = fetch,
   ) {}
 
-  async fetchAlongLine(line: Position[], radiusM: number): Promise<StationPrices[]> {
-    // Rajapinta antaa kaikki asemat kerralla, joten yksi haku riittää kaikille reiteille.
-    const stations = await (this.stations ??= this.fetchAll());
-    const simple = simplifyLine(line, SIMPLIFY_TOLERANCE_M);
-    const limit = radiusM + SIMPLIFY_TOLERANCE_M;
-    return stations.filter((s) => distanceToLineM([s.lon, s.lat], simple) <= limit);
-  }
-
-  private async fetchAll(): Promise<StationPrices[]> {
+  async fetchStations(): Promise<StationPrices[]> {
     let response: Response;
     try {
       response = await this.fetchFn(`${this.baseUrl}/api/kartta.json`, {
-        signal: AbortSignal.timeout(20_000),
+        signal: AbortSignal.timeout(30_000),
       });
     } catch {
       throw new UpstreamError("Litrahinta", 0, "Litrahinta ei vastannut");
@@ -81,6 +69,14 @@ export class LitrahintaPriceProvider implements PriceProvider {
       await response.body?.cancel();
       throw new UpstreamError("Litrahinta", response.status, `Litrahinta vastasi virheellä ${response.status}`);
     }
-    return mapLitrahinta(await response.json());
+    const feed = await response.json().catch(() => null);
+    const expected = ["id", "name", "city", "lat", "lon", ...Object.values(COLUMNS).flatMap((c) => [c.price, c.time])];
+    if (
+      !Array.isArray(feed?.fields) || !Array.isArray(feed?.stations) || feed.stations.length === 0 ||
+      !expected.every((field) => feed.fields.includes(field))
+    ) {
+      throw new UpstreamError("Litrahinta", response.status, "Litrahinnan vastauksen muoto on muuttunut");
+    }
+    return mapLitrahinta(feed);
   }
 }

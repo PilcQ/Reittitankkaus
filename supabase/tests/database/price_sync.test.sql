@@ -1,14 +1,10 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(18);
+select plan(15);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000000001', 'a@test.example');
-insert into public.saved_routes (name, user_id, origin, destination, route, is_default) values
-  ('Mökki', '00000000-0000-0000-0000-000000000001', 'SRID=4326;POINT(24 60)', 'SRID=4326;POINT(25 60)', 'SRID=4326;LINESTRING(24 60, 25 60)', false),
-  ('Työ', '00000000-0000-0000-0000-000000000001', 'SRID=4326;POINT(26 60)', 'SRID=4326;POINT(27 60)', 'SRID=4326;LINESTRING(26 60, 27 60)', true);
-
 set local role service_role;
 
 select results_eq(
@@ -40,8 +36,6 @@ select is(public.delete_expired_stations(30), 1, 'Yli 30 päivää vanha asema p
 select is((select count(*)::int from public.fuel_prices), 0, 'Hinnat poistuvat aseman mukana');
 select throws_ok('select public.delete_expired_stations(0)', '22023', null, 'Nollaikä hylätään');
 
-select results_eq('select max_detour_km from public.get_routes_to_sync(1)', 'values (2.0)', 'Reitit saa synkronointiin');
-select is((select line #>> '{coordinates,0,0}' from public.get_routes_to_sync(1)), '26', 'Oletusreitti tulee ensin');
 
 select ok(public.consume_route_search('00000000-0000-0000-0000-000000000001', 2), 'Ensimmäinen haku sallitaan');
 select ok(public.consume_route_search('00000000-0000-0000-0000-000000000001', 2), 'Toinen haku sallitaan');
@@ -50,7 +44,6 @@ select ok(not public.consume_route_search('00000000-0000-0000-0000-000000000001'
 reset role;
 set local role authenticated;
 select throws_ok($$ select * from public.upsert_station_prices('test', '[]') $$, '42501', null, 'Käyttäjä ei voi kirjoittaa hintoja');
-select throws_ok('select * from public.get_routes_to_sync()', '42501', null, 'Käyttäjä ei näe synkronoitavia reittejä');
 select throws_ok('delete from public.route_search_usage', '42501', null, 'Käyttäjä ei voi nollata päivärajaa');
 
 select * from finish();

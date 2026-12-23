@@ -155,7 +155,7 @@ create function public.get_cheapest_along_line(
   p_line jsonb,
   p_fuel_type public.fuel_type,
   p_max_detour_km numeric default 2,
-  p_max_price_age_hours integer default 72,
+  p_max_price_age_hours integer default 720,
   p_limit integer default 20
 )
 returns table (
@@ -216,7 +216,7 @@ begin
   join public.fuel_prices fp on fp.station_id = s.id
   where s.is_active
     and fp.fuel_type = p_fuel_type
-    and fp.reported_at >= now() - make_interval(hours => coalesce(p_max_price_age_hours, 72))
+    and fp.reported_at >= now() - make_interval(hours => coalesce(p_max_price_age_hours, 720))
     and extensions.st_dwithin(s.location, v_geog, (p_max_detour_km * 1000)::double precision)
   order by fp.price_eur, distance_m, s.id
   limit least(greatest(coalesce(p_limit, 20), 1), 100);
@@ -230,7 +230,7 @@ create function public.get_cheapest_along_route(
   p_route_id uuid,
   p_fuel_type public.fuel_type default null,
   p_max_detour_km numeric default null,
-  p_max_price_age_hours integer default 72,
+  p_max_price_age_hours integer default 720,
   p_limit integer default 20
 )
 returns table (

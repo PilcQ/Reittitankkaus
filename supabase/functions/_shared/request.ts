@@ -1,4 +1,3 @@
-import { HERE_MAX_RADIUS_M } from "./here.ts";
 import { FUEL_TYPES, type FuelType, InputError, type Position } from "./types.ts";
 
 export interface Place {
@@ -14,7 +13,8 @@ export interface RouteSearchInput {
   save: { name: string; isDefault: boolean } | null;
 }
 
-const MAX_DETOUR_KM = Math.floor(HERE_MAX_RADIUS_M / 1000);
+/** Sama yläraja kuin tietokannassa. */
+const MAX_DETOUR_KM = 50;
 
 function record(value: unknown, field: string): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {

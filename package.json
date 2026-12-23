@@ -14,7 +14,7 @@
     "db:reset": "supabase db reset",
     "db:lint": "supabase db lint --level warning --fail-on warning --schema public,private",
     "db:test": "supabase test db",
-    "functions:check": "deno check --config supabase/functions/route-search/deno.json supabase/functions/route-search/index.ts && deno check --config supabase/functions/sync-prices/deno.json supabase/functions/sync-prices/index.ts && deno check scripts/check-here.ts supabase/tests/integration/functions.test.ts",
+    "functions:check": "deno check --config supabase/functions/route-search/deno.json supabase/functions/route-search/index.ts && deno check --config supabase/functions/sync-prices/deno.json supabase/functions/sync-prices/index.ts && deno check supabase/tests/integration/functions.test.ts",
     "functions:test": "deno test --allow-env supabase/functions/_shared",
     "functions:integration": "deno test --allow-env --allow-net supabase/tests/integration"
   },

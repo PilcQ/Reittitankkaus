@@ -22,7 +22,7 @@ from (values
   ('near',     '95E10',  1.799, interval '1 hour'),
   ('cheap',    '95E10',  1.699, interval '2 hours'),
   ('far',      '95E10',  1.500, interval '1 hour'),
-  ('stale',    '95E10',  1.400, interval '10 days'),
+  ('stale',    '95E10',  1.400, interval '40 days'),
   ('inactive', '95E10',  1.300, interval '1 hour'),
   ('diesel',   'Diesel', 1.650, interval '1 hour')
 ) as v (sid, fuel, price, age)
@@ -60,7 +60,7 @@ select is_empty(
   $$ select 1 from public.get_cheapest_along_route('10000000-0000-0000-0000-000000000001', p_max_detour_km => 0.5) $$,
   'Pieni poikkeama rajaa kaikki pois');
 select results_eq(
-  $$ select name from public.get_cheapest_along_route('10000000-0000-0000-0000-000000000001', p_max_price_age_hours => 480) $$,
+  $$ select name from public.get_cheapest_along_route('10000000-0000-0000-0000-000000000001', p_max_price_age_hours => 1000) $$,
   $$ values ('Vanha hinta'), ('Halvin'), ('Lähellä') $$, 'Hinnan ikäraja toimii');
 select is((select count(*)::int from public.get_cheapest_along_route('10000000-0000-0000-0000-000000000001', p_limit => 1)),
   1, 'Tulosten määrä rajautuu');
