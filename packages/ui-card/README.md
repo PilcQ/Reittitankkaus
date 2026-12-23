@@ -27,6 +27,8 @@ document.body.append(card);
 
 `refresh()` hakee nykyisen reitin hinnat uudelleen.
 
+Oman kartan voi antaa kortille paikkaan `slot="map"`. Tapahtuma `results-change` kertoo reitin, asemat ja valitun aseman (`CardResults`), ja `select(stationId)` korostaa kartalta valitun aseman. Esimerkki on tiedostossa `apps/web/src/app.ts`.
+
 ## Toiminta
 
 - Aluksi näytetään oletusreitti. Jos sitä ei ole, näytetään viimeisin haku, ja muuten uuden matkan lomake.
@@ -36,6 +38,7 @@ document.body.append(card);
 - Asemat ilman hintaa näkyvät omana listanaan. Kun lähteellä on `reportUrl`, asemilla on linkki hinnan ilmoittamiseen. `LITRAHINTA` on valmis lähde oikeille adaptereille.
 - Jos hintoja on alle kolme, kortti kertoo siitä ja tarjoaa hakua suurimmalta etäisyydeltä.
 - Adapteri ilmoittaa odotetut virheet `AdapterError`-luokalla, ja kortti näyttää niille oman tekstin.
+- Reitin voi poistaa kortilta, jos adapterilla on `deleteRoute`.
 - Kortti käyttää Home Assistantin teeman muuttujia, kun ne ovat olemassa.
 
 ## Kehitys

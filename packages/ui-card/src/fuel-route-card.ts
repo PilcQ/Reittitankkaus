@@ -3,10 +3,11 @@ import { property, query, state } from "lit/decorators.js";
 import { AdapterError, type FuelRouteAdapter } from "./adapter.ts";
 import { type CardLocale, Formatter } from "./format.ts";
 import { type Strings, strings } from "./i18n.ts";
-import { loadLastSearch, storeLastSearch } from "./last-search.ts";
+import { clearLastSearch, loadLastSearch, storeLastSearch } from "./last-search.ts";
 import { field, theme } from "./styles.ts";
 import type { TripForm, TripFormValue } from "./trip-form.ts";
 import {
+  type CardResults,
   FUEL_TYPES,
   type FuelType,
   hasPrice,
@@ -44,6 +45,9 @@ const star = svg`
 /**
  * Halvin polttoaine reitin varrelta. Kortti ei tiedä, mistä data tulee: anna sille
  * `adapter`. Kieli ja lukujen muotoilu tulevat `locale`-ominaisuudesta.
+ *
+ * Kartan voi antaa paikkaan `slot="map"`. Sen tiedot tulevat `results-change`-tapahtumasta
+ * (detail CardResults), ja kartalta valittu asema kerrotaan `select`-metodilla.
  */
 export class FuelRouteCard extends LitElement {
   static override styles = [
@@ -432,6 +436,15 @@ export class FuelRouteCard extends LitElement {
       .note a {
         color: inherit;
       }
+      .delete {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 8px;
+      }
+      .delete > button.plain:only-child {
+        margin-inline-start: -12px;
+      }
       .few {
         display: grid;
         gap: 4px;
@@ -524,6 +537,8 @@ export class FuelRouteCard extends LitElement {
   @state() private planError: unknown = null;
   @state() private pinning = false;
   @state() private pinError: unknown = null;
+  @state() private deleting: "no" | "confirm" | "busy" = "no";
+  @state() private deleteError: unknown = null;
 
   @query("fuel-route-trip-form") private form!: TripForm | null;
   @query("h2") private heading!: HTMLElement | null;
@@ -541,6 +556,24 @@ export class FuelRouteCard extends LitElement {
       this.f = new Formatter(this.locale);
     }
     if (changed.has("adapter") && this.adapter) void this.start();
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    if (["view", "trip", "stations", "selectedId"].some((key) => changed.has(key))) {
+      const detail: CardResults = {
+        target: this.target,
+        stations: this.target && this.stations,
+        selected_id: this.selectedId,
+      };
+      this.dispatchEvent(new CustomEvent("results-change", { detail }));
+    }
+  }
+
+  /** Korostaa aseman. Asemaa ilman hintaa ei voi korostaa. */
+  select(stationId: StationResult["station_id"]): void {
+    if (this.stations?.some((s) => s.station_id === stationId && hasPrice(s))) {
+      this.selectedId = stationId;
+    }
   }
 
   /** Hakee hinnat uudelleen nykyiselle reitille. */
@@ -590,6 +623,8 @@ export class FuelRouteCard extends LitElement {
     this.detourKm = options.max_detour_km;
     this.stations = null;
     this.pinError = null;
+    this.deleting = "no";
+    this.deleteError = null;
   }
 
   private showForm(): void {
@@ -715,6 +750,30 @@ export class FuelRouteCard extends LitElement {
     }
   }
 
+  private async deleteRoute(route: SavedRoute): Promise<void> {
+    const adapter = this.adapter!;
+    this.deleting = "busy";
+    this.deleteError = null;
+    try {
+      await adapter.deleteRoute!(route.id);
+      if (adapter !== this.adapter) return;
+      const last = loadLastSearch();
+      if (last?.kind === "saved" && last.route_id === route.id) clearLastSearch();
+      this.routes = this.routes.filter((r) => r.id !== route.id);
+      if (this.view.kind === "saved" && this.view.routeId === route.id) {
+        this.searchNumber++;
+        this.searching = false;
+        this.previous = null;
+        if (this.routes[0]) this.showSaved(this.routes[0]);
+        else if (this.trip) this.showTrip(this.trip);
+        else this.view = { kind: "form" };
+      }
+    } catch (error) {
+      if (adapter === this.adapter) this.deleteError = error;
+    }
+    this.deleting = "no";
+  }
+
   private errorText(error: unknown): string {
     if (!error) return "";
     return error instanceof AdapterError ? this.t.errors[error.code] : this.t.unknownError;
@@ -748,7 +807,8 @@ export class FuelRouteCard extends LitElement {
           `
           : nothing}
         ${view.kind === "saved" || view.kind === "trip"
-          ? html`${this.renderHeader()} ${this.renderControls(true)} ${this.renderResults()}`
+          ? html`${this.renderHeader()} ${this.renderControls(true)} ${this.renderResults()}
+            ${this.renderDelete()}`
           : nothing}
         ${this.renderFooter()}
       </div>
@@ -832,6 +892,33 @@ export class FuelRouteCard extends LitElement {
           ? html`<p class="error" role="alert">${this.errorText(this.pinError)}</p>`
           : nothing}
       </header>
+    `;
+  }
+
+  private renderDelete() {
+    const { t } = this;
+    const route = this.savedRoute;
+    if (!route || !this.adapter!.deleteRoute) return nothing;
+    if (this.deleting === "no") {
+      return html`
+        <div class="delete">
+          <button class="plain" type="button" @click=${() => (this.deleting = "confirm")}
+          >${t.deleteRoute}</button>
+          ${this.deleteError
+            ? html`<p class="error" role="alert">${this.errorText(this.deleteError)}</p>`
+            : nothing}
+        </div>
+      `;
+    }
+    const busy = this.deleting === "busy";
+    return html`
+      <div class="delete" role="group" aria-label=${t.deleteRoute}>
+        <span role="status">${t.confirmDelete(route.name)}</span>
+        <button class="primary" type="button" ?disabled=${busy}
+          @click=${() => void this.deleteRoute(route)}>${t.confirm}</button>
+        <button class="plain" type="button" ?disabled=${busy}
+          @click=${() => (this.deleting = "no")}>${t.cancel}</button>
+      </div>
     `;
   }
 
@@ -937,6 +1024,7 @@ export class FuelRouteCard extends LitElement {
         </p>
         ${selected
           ? html`${this.renderSign(selected, cheapest)} ${this.renderRoad(selected)}
+            <slot name="map"></slot>
             ${this.renderList(selected)} ${this.renderFew()}`
           : this.renderEmpty()}
         ${this.renderUnpriced()}
@@ -953,6 +1041,7 @@ export class FuelRouteCard extends LitElement {
         ${count ? this.renderUserReported() : nothing} ${this.renderWiden("primary")}
       </div>
       ${count ? this.renderRoad(null) : nothing}
+      <slot name="map"></slot>
     `;
   }
 

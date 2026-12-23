@@ -57,6 +57,9 @@ const fi = {
   search: "Hae halvin",
   searching: "Haetaan reittiä",
   cancel: "Peruuta",
+  deleteRoute: "Poista reitti",
+  confirmDelete: (name: string) => `Poistetaanko ${name}?`,
+  confirm: "Poista",
   welcome: "Minne olet menossa?",
   errors: {
     auth: "Kirjaudu sisään, niin näet hinnat.",
@@ -126,6 +129,9 @@ const en: Strings = {
   search: "Find the cheapest",
   searching: "Finding the route",
   cancel: "Cancel",
+  deleteRoute: "Delete route",
+  confirmDelete: (name) => `Delete ${name}?`,
+  confirm: "Delete",
   welcome: "Where are you going?",
   errors: {
     auth: "Sign in to see prices.",

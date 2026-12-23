@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="fi">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' %VITE_SUPABASE_URL%; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Reittitankkaus</title>
+    <meta name="description" content="Etsii halvimman polttoaineen matkasi varrelta.">
+    <meta name="theme-color" content="#0a4c9b">
+    <meta name="apple-mobile-web-app-title" content="Reittitankkaus">
+    <link rel="icon" href="./icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <fuel-route-app></fuel-route-app>
+    <noscript>Reittitankkaus tarvitsee JavaScriptin.</noscript>
+  </body>
+</html>

@@ -459,6 +459,7 @@
   // Funktiot tarkistavat kutsujan itse (@supabase/server ja x-sync-secret), koska
   // alustan verify_jwt ei tue uusia sb_publishable- ja sb_secret-avaimia.
   "functions": {
+    "place-search": { "verify_jwt": false },
     "route-search": { "verify_jwt": false },
     "sync-prices": { "verify_jwt": false }
   },

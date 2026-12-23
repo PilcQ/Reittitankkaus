@@ -1,7 +1,8 @@
 import { assert, assertEquals, assertRejects, assertThrows } from "jsr:@std/assert@1";
 import { LitrahintaPriceProvider } from "./litrahinta.ts";
 import { OpenRouteService, RouteNotFoundError } from "./ors.ts";
-import { parseRouteSearch, secretsMatch } from "./request.ts";
+import { Photon } from "./photon.ts";
+import { parsePlaceQuery, parseRouteSearch, secretsMatch } from "./request.ts";
 import { InputError, UpstreamError } from "./types.ts";
 
 type Call = { url: URL; body: unknown };
@@ -66,6 +67,45 @@ Deno.test("OpenRouteService: viiva ilman korkeutta ja virheet", async () => {
   await assertRejects(() => new OpenRouteService("k", "https://ors.test", none.fn).route([0, 0], [1, 1]), RouteNotFoundError);
   const down = mockFetch(() => new Response("x", { status: 503 }));
   await assertRejects(() => new OpenRouteService("k", "https://ors.test", down.fn).route([0, 0], [1, 1]), UpstreamError);
+});
+
+Deno.test("Photon: nimet, tarkenteet ja kaksoiskappaleet", async () => {
+  const feature = (properties: Record<string, string>, coordinates: unknown = [25.66, 60.98]) =>
+    ({ geometry: { coordinates }, properties });
+  let url = new URL("https://x.test");
+  const fetchFn = ((u: string) => {
+    url = new URL(u);
+    return Promise.resolve(Response.json({ features: [
+      feature({ name: "Lahti", city: "Lahti", county: "Päijät-Häme" }),
+      feature({ name: "Kahvila", street: "Testitie", housenumber: "1", city: "Lahti" }),
+      feature({ street: "Testitie", housenumber: "2", district: "Keskusta", city: "Lahti" }),
+      feature({ name: "Testitie", city: "Lahti" }),
+      feature({ name: "Testitie", city: "Lahti" }, [25.67, 60.99]),
+      feature({ city: "Lahti" }),
+      feature({ name: "Rikki" }, null),
+    ] }));
+  }) as typeof fetch;
+  const places = await new Photon("k", "https://p.test/v1", fetchFn).search("lahti & co");
+  assertEquals(url.pathname, "/v1/api");
+  assertEquals([url.searchParams.get("q"), url.searchParams.get("countrycode")], ["lahti & co", "FI"]);
+  assertEquals(places.map((p) => [p.name, p.detail]), [
+    ["Lahti", undefined],
+    ["Kahvila", "Testitie 1, Lahti"],
+    ["Testitie 2", "Keskusta, Lahti"],
+    ["Testitie", "Lahti"],
+  ]);
+  assertEquals(places[0].position, [25.66, 60.98]);
+  for (const respond of [() => new Response("x", { status: 503 }), () => Response.json({})]) {
+    const photon = new Photon("k", "https://p.test", (() => Promise.resolve(respond())) as typeof fetch);
+    await assertRejects(() => photon.search("x"), UpstreamError);
+  }
+});
+
+Deno.test("paikkahaun pyynnön tarkistus", () => {
+  assertEquals(parsePlaceQuery({ query: " Lahti " }), "Lahti");
+  for (const bad of [null, {}, { query: "a" }, { query: 12 }, { query: "a".repeat(101) }]) {
+    assertThrows(() => parsePlaceQuery(bad), InputError);
+  }
 });
 
 Deno.test("pyynnön tarkistus", () => {

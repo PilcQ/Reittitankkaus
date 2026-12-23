@@ -12,7 +12,13 @@ const SECRET = env("SYNC_PRICES_SECRET");
 
 let routings = 0;
 const upstream = Deno.serve({ port: 9099, hostname: "0.0.0.0", onListen() {} }, async (req) => {
-  const { pathname } = new URL(req.url);
+  const { pathname, searchParams } = new URL(req.url);
+  if (pathname === "/photon/api") {
+    return Response.json({ features: [{
+      geometry: { type: "Point", coordinates: [25.66, 60.98] },
+      properties: { name: searchParams.get("q"), state: "Päijät-Häme" },
+    }] });
+  }
   if (pathname.startsWith("/ors/")) {
     routings++;
     const { coordinates } = await req.json();
@@ -106,6 +112,45 @@ Deno.test("Edge Functions", async (t) => {
     const res = await call("/functions/v1/route-search", { headers: user, body: trip });
     await res.body?.cancel();
     assertEquals(res.status, 429);
+  });
+
+  await t.step("place-search vaatii kirjautumisen, hakee paikat ja noudattaa omaa rajaansa", async () => {
+    const body = { query: "Lahti" };
+    const denied = await call("/functions/v1/place-search", { body });
+    await denied.body?.cancel();
+    assertEquals(denied.status, 401);
+    const res = await call("/functions/v1/place-search", { headers: user, body });
+    const text = await res.text();
+    assertEquals(res.status, 200, text);
+    assertEquals(JSON.parse(text).places, [{ name: "Lahti", detail: "Päijät-Häme", position: [25.66, 60.98] }]);
+    const over = await call("/functions/v1/place-search", { headers: user, body });
+    await over.body?.cancel();
+    assertEquals(over.status, 429);
+  });
+
+  await t.step("selain saa kutsua funktioita toisesta osoitteesta", async () => {
+    for (const name of ["place-search", "route-search"]) {
+      const res = await fetch(`${API}/functions/v1/${name}`, {
+        method: "OPTIONS",
+        headers: {
+          Origin: "https://web.example",
+          "Access-Control-Request-Method": "POST",
+          "Access-Control-Request-Headers": "authorization, apikey, content-type, x-client-info",
+        },
+      });
+      await res.body?.cancel();
+      assert(res.ok, `${name}: ${res.status}`);
+      assert(res.headers.get("access-control-allow-origin"), name);
+    }
+  });
+
+  await t.step("reitin viiva, omat paikat ja kävijälaskuri", async () => {
+    const line = await call("/rest/v1/rpc/get_route_line", { headers: user, body: { p_route_id: routeId } });
+    assertEquals(await line.json(), { type: "LineString", coordinates: [[24, 60.7], [25, 60.7]] });
+    const places = await call("/rest/v1/rpc/get_saved_places", { headers: user });
+    assertEquals((await places.json()).map((p: { name: string }) => p.name), ["Työ", "Koti"]);
+    const visit = await call("/rest/v1/rpc/record_visit", { body: { device: crypto.randomUUID() } });
+    assertEquals([visit.status, await visit.json()], [200, 1]);
   });
 
   await upstream.shutdown();

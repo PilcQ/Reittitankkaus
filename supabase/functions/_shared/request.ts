@@ -60,6 +60,13 @@ export function parseRouteSearch(body: unknown): RouteSearchInput {
   };
 }
 
+export function parsePlaceQuery(body: unknown): string {
+  const { query } = record(body, "Pyyntö");
+  const text = typeof query === "string" ? query.trim() : "";
+  if (text.length < 2 || text.length > 100) throw new InputError("query on 2–100 merkkiä");
+  return text;
+}
+
 /** Vertaa salaisuudet vakioajassa. */
 export async function secretsMatch(given: string | null, expected: string): Promise<boolean> {
   if (!given) return false;
