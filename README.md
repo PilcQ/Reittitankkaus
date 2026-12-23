@@ -1,5 +1,7 @@
 # Reittitankkaus
 
+<p align="center"><img src="https://raw.githubusercontent.com/PilcQ/Reittitankkaus/main/custom_components/reittitankkaus/brand/logo%402x.png" alt="Reittitankkaus" width="432"></p>
+
 [![Validate](https://github.com/PilcQ/Reittitankkaus/actions/workflows/validate.yml/badge.svg)](https://github.com/PilcQ/Reittitankkaus/actions/workflows/validate.yml)
 [![Tests](https://github.com/PilcQ/Reittitankkaus/actions/workflows/tests.yml/badge.svg)](https://github.com/PilcQ/Reittitankkaus/actions/workflows/tests.yml)
 [![Marketplace](https://img.shields.io/badge/Home%20Assistant-Marketplace-41BDF5.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=PilcQ&repository=Reittitankkaus&category=integration)
@@ -142,6 +144,7 @@ Integraatio ei käytä kehittäjän palvelimia. Reittisi pysyvät Home Assistant
 - **Avain ei kelpaa.** Home Assistant pyytää uuden avaimen. Voit vaihtaa sen myös integraation valikosta kohdasta **Määritä uudelleen**.
 - **Päiväraja täynnä.** Tallennetut reitit toimivat silti. Uusia matkoja voi hakea taas seuraavana päivänä.
 - **Kortti ei näy.** Päivitä sivu niin, että selaimen välimuisti tyhjenee (Ctrl + F5). Sulje puhelimen sovellus ja avaa se uudelleen.
+- **Kuvakkeen tilalla on harmaa ruutu.** Selain muistaa vanhan kuvan asennusta edeltävältä ajalta. Käynnistä Home Assistant uudelleen ja päivitä sivu (Ctrl + F5).
 - **Nykyistä sijaintia ei saada.** Valitse kortin asetuksista henkilö tai laite. Selain antaa sijainnin vain https-osoitteessa.
 
 Liitä [virheilmoitukseen](https://github.com/PilcQ/Reittitankkaus/issues) vianmääritystiedosto: **Asetukset > Laitteet ja palvelut > Reittitankkaus > ⋮ > Lataa vianmääritystiedot**. Siinä ei ole avainta, paikkoja eikä reittien nimiä.
