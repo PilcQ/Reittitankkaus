@@ -7,7 +7,15 @@ import { secretsMatch } from "../_shared/request.ts";
 export default {
   fetch: withSupabase({ auth: "none", cors: "disabled" }, async (req, ctx) => {
     if (req.method !== "POST") return Response.json({ error: "Käytä POST-kutsua" }, { status: 405 });
-    if (!await secretsMatch(req.headers.get("x-sync-secret"), requireEnv("SYNC_PRICES_SECRET"))) {
+    const secret = req.headers.get("x-sync-secret");
+    let allowed = await secretsMatch(secret, requireEnv("SYNC_PRICES_SECRET"));
+    if (!allowed && secret) {
+      // Tietokannan ajastuksella on oma salaisuutensa Vaultissa.
+      const cron = await ctx.supabaseAdmin.rpc("is_cron_secret", { p_secret: secret });
+      if (cron.error) throw cron.error;
+      allowed = cron.data === true;
+    }
+    if (!allowed) {
       return Response.json({ error: "Ei oikeutta" }, { status: 401 });
     }
 

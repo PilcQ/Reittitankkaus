@@ -55,7 +55,7 @@ Reitin tieviiva haetaan reitityspalvelusta kerran, kun reitti tallennetaan. Sen 
 | --- | --- | --- |
 | `route-search` | Uusi matka: yksi reitityskutsu ja halvimmat asemat reitin varrelta. Voi samalla tallentaa reitin. | Kirjautunut käyttäjä, oletuksena 20 hakua päivässä |
 | `place-search` | Paikkahaku uuden matkan lomakkeelle | Kirjautunut käyttäjä, oletuksena 200 hakua päivässä |
-| `sync-prices` | Hakee kaikki asemat ja hinnat kerran tunnissa | Ajastettu työ omalla salaisuudella |
+| `sync-prices` | Hakee kaikki asemat ja hinnat kerran tunnissa | Tietokannan ajastus (pg_cron) tai GitHubin varatyö, kummallakin oma salaisuus |
 
 Reitit tulevat [OpenRouteServicestä](https://openrouteservice.org) (© openrouteservice.org by HeiGIT) ja paikat HeiGITin Photon-hausta samalla avaimella. Karttatiedot © OpenStreetMapin tekijät.
 
@@ -97,7 +97,13 @@ npx supabase secrets set --remote ORS_API_KEY=... SYNC_PRICES_SECRET=...
 npx supabase functions deploy --remote
 ```
 
-Vaihda sitten oman projektisi osoite, julkaistava avain ja repon nimi tiedostoon `.github/workflows/supabase-cron.yml`, ja lisää repon asetuksiin (Settings > Secrets and variables > Actions) sama `SYNC_PRICES_SECRET`. Ajastettu työ hakee hinnat kerran tunnissa.
+Vaihda sitten oman projektisi osoite, julkaistava avain ja repon nimi tiedostoon `.github/workflows/supabase-cron.yml`, ja lisää repon asetuksiin (Settings > Secrets and variables > Actions) sama `SYNC_PRICES_SECRET`. Käynnistä lopuksi tunnittainen haku tallentamalla projektin osoite tietokannan Vaultiin (SQL Editor):
+
+```sql
+select vault.create_secret('https://<projektin tunnus>.supabase.co', 'project_url');
+```
+
+GitHubin ajastettu työ on varalla: se pitää projektin hereillä ja hakee hinnat kuuden tunnin välein.
 
 Web-sovellus tarvitsee lisäksi nämä:
 

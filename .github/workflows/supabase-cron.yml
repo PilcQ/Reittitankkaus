@@ -1,6 +1,7 @@
 name: Supabase cron
 
-# Pitää Supabasen ilmaisprojektin hereillä ja käynnistää hintojen haun.
+# Varmistus: pitää Supabasen ilmaisprojektin hereillä ja hakee hinnat muutaman kerran päivässä.
+# Varsinainen haku käynnistyy tietokannasta kerran tunnissa (pg_cron).
 #
 # Osoite ja julkaistava avain ovat julkisia. Haarautetussa repossa vaihda ne ja repon nimi omiisi.
 # Ainoa salaisuus (Settings > Secrets and variables > Actions):
@@ -8,7 +9,7 @@ name: Supabase cron
 
 on:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "23 */6 * * *"
   workflow_dispatch:
 
 permissions: {}
