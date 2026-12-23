@@ -1,6 +1,7 @@
 import * as L from "leaflet";
 import {
   Formatter,
+  freshness,
   hasPrice,
   LITRAHINTA,
   type Position,
@@ -135,11 +136,14 @@ export class RouteMap {
       const at = L.latLng(station.lat, station.lon);
       const selected = station.station_id === selectedId;
       const price = hasPrice(station) ? this.format.price(station.price_eur).full : "";
-      const label = `${station.name}, ${price ? `${price} ${this.t.perLitre}` : this.t.noPrice}`;
+      const label = hasPrice(station)
+        ? `${station.name}, ${price} ${this.t.perLitre}, ${this.format.age(station.reported_at)}`
+        : `${station.name}, ${this.t.noPrice}`;
+      const age = hasPrice(station) ? freshness(station.reported_at) : "";
       const icon = L.divIcon({
-        className: `station-pin ${price ? "" : "no-price"} ${selected ? "selected" : ""}`,
+        className: `station-pin ${age || "no-price"} ${selected ? "selected" : ""}`,
         html: price ? `<span>${price}</span>` : "<span></span>",
-        iconSize: price ? [54, 28] : [28, 28],
+        iconSize: price ? [66, 28] : [28, 28],
       });
       // Halvin jää päällimmäiseksi, kun asemat ovat lähekkäin.
       const zIndexOffset = selected ? 10_000 : price ? 1000 - rank : -1000;
@@ -169,7 +173,7 @@ export class RouteMap {
         ${hasPrice(station)
           ? html`
             <span class="popup-price">${format.price(station.price_eur).full} ${t.perLitre}</span>
-            <span>${format.age(station.reported_at)}</span>`
+            <span class="popup-age ${freshness(station.reported_at)}">${format.age(station.reported_at)}</span>`
           : html`<span>${t.noPrice}</span>`}
         <a href=${directions} target="_blank" rel="noopener noreferrer">${t.navigate}</a>
         <a href=${LITRAHINTA.reportUrl!(station)} target="_blank" rel="noopener noreferrer">${t.report}</a>

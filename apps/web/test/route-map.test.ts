@@ -9,7 +9,8 @@ const station = (id: number, price: number | null, lat: number, lon: number): St
   city: "Lahti", lat, lon, price_eur: price, distance_from_route_m: 100, route_fraction: 0.5,
   reported_at: price === null ? null : new Date().toISOString(),
 });
-const STATIONS = [station(1, 1.7, 60.9, 25.4), station(2, 1.8, 60.5, 25.1), station(3, null, 60.7, 25.2)];
+const DAYS = 24 * 3_600_000;
+const STATIONS = [station(1, 1.7, 60.9, 25.4), { ...station(2, 1.8, 60.5, 25.1), reported_at: new Date(Date.now() - 5 * DAYS).toISOString() }, station(3, null, 60.7, 25.2)];
 
 let map: RouteMap;
 const onSelect = vi.fn();
@@ -31,8 +32,9 @@ describe("RouteMap", () => {
   it("näyttää hinnat ja erottaa asemat ilman hintaa", () => {
     expect(pins().map((p) => p.textContent)).toEqual(["1,700", "1,800", ""]);
     expect(pins().map((p) => p.getAttribute("aria-label"))).toEqual([
-      "Asema 1, 1,700 €/l", "Asema 2, 1,800 €/l", "Asema 3, Ei hintaa",
+      "Asema 1, 1,700 €/l, 0 min sitten", "Asema 2, 1,800 €/l, 5 pv sitten", "Asema 3, Ei hintaa",
     ]);
+    expect(pins().map((p) => /fresh|aging|old|no-price/.exec(p.className)?.[0])).toEqual(["fresh", "aging", "no-price"]);
     expect(pins()[0].classList.contains("selected")).toBe(true);
     expect(map.element.querySelectorAll(".route-line").length).toBe(1);
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Formatter } from "../src/format.ts";
+import { Formatter, freshness } from "../src/format.ts";
 
 const fi = new Formatter({ language: "fi" });
 
@@ -29,4 +29,14 @@ describe("Formatter", () => {
     // Palvelimen kello voi olla hieman edellä.
     expect(age("2026-12-23T12:05:00Z")).toBe("0 min. ago");
   });
+});
+
+it("jakaa hinnat tuoreuden mukaan", () => {
+  const now = Date.parse("2026-12-23T12:00:00Z");
+  const at = (iso: string) => freshness(iso, now);
+  expect(at("2026-12-23T12:05:00Z")).toBe("fresh");
+  expect(at("2026-12-20T12:01:00Z")).toBe("fresh");
+  expect(at("2026-12-20T12:00:00Z")).toBe("aging");
+  expect(at("2026-12-16T12:00:00Z")).toBe("aging");
+  expect(at("2026-12-16T11:59:00Z")).toBe("old");
 });

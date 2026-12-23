@@ -3,7 +3,7 @@ import { PlaceField } from "./place-field.ts";
 import { TripForm } from "./trip-form.ts";
 
 export { AdapterError, type AdapterErrorCode, type FuelRouteAdapter, type PriceSource } from "./adapter.ts";
-export { type CardLocale, Formatter } from "./format.ts";
+export { type CardLocale, Formatter, type Freshness, freshness } from "./format.ts";
 export { clearLastSearch } from "./last-search.ts";
 export { LITRAHINTA } from "./litrahinta.ts";
 export * from "./types.ts";
