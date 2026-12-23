@@ -1,0 +1,79 @@
+export const FUEL_TYPES = ["95E10", "98E5", "Diesel"] as const;
+export type FuelType = (typeof FUEL_TYPES)[number];
+
+/** GeoJSON-järjestys: [lon, lat]. */
+export type Position = [number, number];
+
+export interface Place {
+  name: string;
+  /** Tarkenne samannimisten erottamiseen, esim. kunta. */
+  detail?: string;
+  position: Position;
+}
+
+export interface RouteLine {
+  line: Position[];
+  distance_m: number;
+  duration_s: number;
+}
+
+export interface SavedRoute {
+  id: string;
+  name: string;
+  origin_name: string | null;
+  destination_name: string | null;
+  distance_m: number | null;
+  duration_s: number | null;
+  fuel_type: FuelType;
+  max_detour_km: number;
+  is_default: boolean;
+}
+
+/** Sama muoto kuin get_cheapest_along_route-funktion rivillä. */
+export interface StationResult {
+  station_id: number | string;
+  name: string;
+  brand: string | null;
+  address: string | null;
+  city: string | null;
+  lat: number;
+  lon: number;
+  price_eur: number;
+  /** ISO 8601 */
+  reported_at: string;
+  /** Linnuntietä yhteen suuntaan. */
+  distance_from_route_m: number;
+  /** Kohta reitillä: 0 = lähtö, 1 = perillä. */
+  route_fraction: number;
+}
+
+export interface SearchOptions {
+  fuel_type: FuelType;
+  max_detour_km: number;
+}
+
+export interface TripRequest extends SearchOptions {
+  origin: Place;
+  destination: Place;
+  save: { name: string; is_default: boolean } | null;
+}
+
+/** Sama muoto kuin route-search-funktion vastauksella. */
+export interface TripResult {
+  route: RouteLine;
+  saved_route_id: string | null;
+  /** false = hintalähde ei vastannut ja hinnat ovat aiemmin haettuja. */
+  prices_updated: boolean;
+  stations: StationResult[];
+}
+
+/** Kertaluonteinen matka. Tieviiva säilyy mukana, jotta uutta reitityskutsua ei tarvita. */
+export interface Trip extends SearchOptions {
+  origin: Place;
+  destination: Place;
+  route: RouteLine;
+}
+
+export type SearchTarget =
+  | { kind: "saved"; route_id: string }
+  | { kind: "line"; line: Position[] };

@@ -4,5 +4,25 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "Yhteinen <fuel-route-card> Web Component"
+  "description": "Yhteinen <fuel-route-card> Web Component",
+  "exports": {
+    ".": "./src/index.ts",
+    "./mock": "./src/mock-adapter.ts"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "check": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "lit": "^3.3.3"
+  },
+  "devDependencies": {
+    "@vitest/browser-playwright": "^5.1.2",
+    "playwright": "1.63.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
 }

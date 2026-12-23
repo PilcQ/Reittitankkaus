@@ -22,6 +22,22 @@ jobs:
       - run: npm run functions:check
       - run: npm run functions:test
 
+  card:
+    name: Käyttöliittymäkortti
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run card:check
+      - run: npm run card:build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run card:test
+
   supabase:
     name: Tietokanta ja Edge Functions
     runs-on: ubuntu-latest
