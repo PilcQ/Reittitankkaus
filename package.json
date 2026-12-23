@@ -1,0 +1,16 @@
+{
+  "name": "reittitankkaus",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "db:start": "supabase db start",
+    "db:reset": "supabase db reset",
+    "db:lint": "supabase db lint --level warning --fail-on warning --schema public,private",
+    "db:test": "supabase test db"
+  },
+  "devDependencies": {
+    "supabase": "3.8.0"
+  }
+}
