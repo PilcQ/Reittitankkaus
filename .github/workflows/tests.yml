@@ -60,6 +60,9 @@ jobs:
           SYNC_PRICES_SECRET=$SYNC_PRICES_SECRET
           ROUTE_SEARCH_DAILY_LIMIT=1
           EOF
+      # Supabasen portit ovat välillä, josta Linux jakaa portteja lähteville yhteyksille.
+      # Ilman varausta kuvien lataus voi viedä portin ennen kuin tietokanta käynnistyy.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       # Käynnistää Supabasen ja ajaa kaikki migraatiot.
       - run: npx supabase start -x studio,realtime,storage-api,imgproxy,mailpit,postgres-meta,logflare,vector,supavisor
       - run: npm run db:lint
