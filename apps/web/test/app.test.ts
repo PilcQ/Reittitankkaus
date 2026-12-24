@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FuelRouteApp } from "../src/app.ts";
+import { exampleSaving } from "../src/example.ts";
 import "../src/style.css";
 import { type Call, fakeBackend, session } from "./backend.ts";
 
@@ -38,6 +39,11 @@ const button = (label: string) =>
   [...app.querySelectorAll("button")].find((b) => b.textContent?.trim() === label)!;
 const input = (name: string) => app.querySelector<HTMLInputElement>(`input[name=${name}]`)!;
 
+async function openSignIn(label = "Kirjaudu") {
+  await vi.waitFor(() => expect(button(label)).toBeDefined());
+  button(label).click();
+}
+
 async function submit(password = "salasana1") {
   await vi.waitFor(() => expect(input("password")).not.toBeNull());
   input("email").value = "a@test.example";
@@ -57,6 +63,7 @@ afterEach(() => {
 describe("sovellus", () => {
   it("kirjautuu, näyttää reitin kartalla ja kirjautuu ulos", async () => {
     mount();
+    await openSignIn();
     await submit();
     await vi.waitFor(() => {
       expect(app.querySelector("fuel-route-card")!.shadowRoot!.querySelector(".sign h3")?.textContent).toBe("Halpa");
@@ -67,13 +74,27 @@ describe("sovellus", () => {
 
     localStorage.setItem(LAST, JSON.stringify({ kind: "saved", route_id: "r1" }));
     button("Kirjaudu ulos").click();
-    await vi.waitFor(() => expect(input("email")).not.toBeNull());
+    await vi.waitFor(() => expect(button("Hae oma reitti")).toBeDefined());
+    expect(input("email")).toBeNull();
     expect(localStorage.getItem(LAST)).toBeNull();
     expect(app.querySelector("fuel-route-card")).toBeNull();
   });
 
+  it("näyttää ensin esimerkin ja kysyy tunnuksen vasta omaan reittiin", async () => {
+    const { calls } = mount();
+    await vi.waitFor(() => expect(app.textContent).toContain("Esimerkin asemat ja hinnat ovat keksittyjä."));
+    expect(input("email")).toBeNull();
+    expect(exampleSaving()).toBeCloseTo(1.61, 2);
+    expect(calls.some((c) => c.path.startsWith("/rest/v1/saved_routes"))).toBe(false);
+    button("Hae oma reitti").click();
+    await vi.waitFor(() => expect(input("password")).not.toBeNull());
+    button("Takaisin esimerkkiin").click();
+    await vi.waitFor(() => expect(button("Hae oma reitti")).toBeDefined());
+  });
+
   it("kertoo väärästä salasanasta", async () => {
     mount(() => Response.json({ code: "invalid_credentials", message: "x" }, { status: 400, headers: { "x-supabase-api-version": "2024-01-01" } }));
+    await openSignIn();
     await submit();
     await vi.waitFor(() =>
       expect(app.querySelector("[role=alert]")?.textContent).toBe("Sähköposti tai salasana on väärin.")
@@ -82,8 +103,7 @@ describe("sovellus", () => {
 
   it("lähettää vahvistuslinkin uudelle käyttäjälle", async () => {
     const { calls } = mount(() => Response.json({ id: "u", email: "a@test.example", identities: [] }));
-    await vi.waitFor(() => expect(button("Luo uusi tunnus")).toBeDefined());
-    button("Luo uusi tunnus").click();
+    await openSignIn("Hae oma reitti");
     await vi.waitFor(() => expect(input("password").minLength).toBe(8));
     await submit();
     await vi.waitFor(() => expect(app.querySelector("[role=status]")?.textContent).toContain("Lähetimme vahvistuslinkin"));

@@ -35,6 +35,16 @@ export class SignIn extends LitElement {
     this.notice = "";
   }
 
+  private tab(mode: SignInMode, label: string) {
+    const selected = this.mode === mode;
+    return html`<button
+      class="min-h-11 cursor-pointer rounded-md font-semibold ${selected ? "bg-surface shadow" : ""}"
+      type="button"
+      aria-pressed=${selected ? "true" : "false"}
+      @click=${() => this.show(mode)}
+    >${label}</button>`;
+  }
+
   private async submit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     if (this.busy) return;
@@ -82,8 +92,12 @@ export class SignIn extends LitElement {
     }[mode];
     return html`
       <form class="grid gap-4 rounded-xl border border-line bg-surface p-5" @submit=${this.submit}>
-        <h2 class="text-xl font-semibold">${mode === "forgot" ? t.forgot : submit}</h2>
-        ${mode === "signin" ? html`<p class="text-muted">${t.intro}</p>` : nothing}
+        ${mode === "signin" || mode === "signup"
+          ? html`
+            <div class="grid grid-cols-2 rounded-lg bg-line p-1" role="group" aria-label=${t.ownRoute}>
+              ${this.tab("signup", t.signUp)}${this.tab("signin", t.signIn)}
+            </div>`
+          : html`<h2 class="text-xl font-semibold">${mode === "forgot" ? t.forgot : submit}</h2>`}
         ${mode === "recovery" ? nothing : html`
           <label class=${label}>${t.email}
             <input class=${input} name="email" type="email" autocomplete="username" required>
@@ -108,17 +122,11 @@ export class SignIn extends LitElement {
           type="submit"
           ?disabled=${this.busy}
         >${this.busy ? t.wait : submit}</button>
-        ${mode === "recovery" ? nothing : html`
-          <div class="-mb-2 flex flex-wrap justify-between gap-x-4">
-            ${mode === "signin"
-              ? html`
-                <button class=${link} type="button" @click=${() => this.show("signup")}>${t.noAccount}</button>
-                <button class=${link} type="button" @click=${() => this.show("forgot")}>${t.forgot}</button>`
-              : html`
-                <button class=${link} type="button" @click=${() => this.show("signin")}>
-                  ${mode === "signup" ? t.haveAccount : t.backToSignIn}
-                </button>`}
-          </div>`}
+        ${mode === "signin"
+          ? html`<button class="${link} -mb-2" type="button" @click=${() => this.show("forgot")}>${t.forgot}</button>`
+          : mode === "forgot"
+          ? html`<button class="${link} -mb-2" type="button" @click=${() => this.show("signin")}>${t.backToSignIn}</button>`
+          : nothing}
       </form>
     `;
   }
