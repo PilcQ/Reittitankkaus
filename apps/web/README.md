@@ -2,6 +2,10 @@
 
 Reittitankkauksen PWA: kirjautuminen, yhteinen `<fuel-route-card>` ja Leaflet-kartta.
 
+<img src="../../images/web-sovellus.webp" width="300" alt="Etusivu ennen kirjautumista: esimerkkireitti Tampere – Hämeenlinna, halvin asema ja Hae oma reitti -painike">
+
+Uusi kävijä näkee ensin esimerkkireitin, jonka asemat ja hinnat ovat keksittyjä. Tunnus kysytään vasta omaan reittiin.
+
 | Tiedosto | Tehtävä |
 | --- | --- |
 | `src/app.ts` | Näkymät ja kortin kytkentä karttaan |
