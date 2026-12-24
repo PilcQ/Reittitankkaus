@@ -8,8 +8,10 @@ import {
 import { RouteMap } from "@reittitankkaus/ui-card/map";
 import { html, LitElement, nothing } from "lit";
 import { property, query, state } from "lit/decorators.js";
+import { renderExample } from "./example.ts";
 import { type AppStrings, appStrings } from "./i18n.ts";
 import { dismissInstall, type InstallHint, watchInstall } from "./install.ts";
+import type { SignInMode } from "./sign-in.ts";
 import "./sign-in.ts";
 import { SupabaseAdapter } from "./supabase-adapter.ts";
 import { weeklyUsers } from "./users.ts";
@@ -30,6 +32,8 @@ export class FuelRouteApp extends LitElement {
   @state() private hint: InstallHint | null = null;
   @state() private notice = "";
   @state() private lineFailed = false;
+  /** Kirjautuneena null. Uloskirjautuneelle näkyy ensin esimerkki, ja tunnus kysytään vasta omaan reittiin. */
+  @state() private signIn: SignInMode | null = null;
 
   @query("fuel-route-card") private card!: FuelRouteCard | null;
 
@@ -64,6 +68,7 @@ export class FuelRouteApp extends LitElement {
         if (event === "SIGNED_OUT") clearLastSearch();
         this.userId = null;
         this.adapter = null;
+        this.signIn = null;
         this.view = "signed-out";
       } else if (this.view !== "recovery" && this.userId !== session.user.id) {
         this.userId = session.user.id;
@@ -86,6 +91,13 @@ export class FuelRouteApp extends LitElement {
     this.view = "signed-in";
   }
 
+  private showSignIn(mode: SignInMode | null): void {
+    // Vanhentuneen linkin virhe on jo nähty, kun käyttäjä palaa esimerkkiin.
+    if (mode === null) this.linkError = "";
+    this.signIn = mode;
+    window.scrollTo(0, 0);
+  }
+
   private onResults(results: CardResults): void {
     const adapter = this.adapter;
     if (!adapter) return;
@@ -101,6 +113,8 @@ export class FuelRouteApp extends LitElement {
   protected override render() {
     const { t, view } = this;
     const signedIn = view === "signed-in";
+    const signIn = view === "recovery" ? "recovery" : this.signIn ?? (this.linkError ? "signin" : null);
+    const example = view === "signed-out" && signIn === null;
     return html`
       <header class="bg-sign text-white">
         <div class="mx-auto flex min-h-14 max-w-7xl items-center gap-3 px-4 pt-[env(safe-area-inset-top)]">
@@ -112,27 +126,45 @@ export class FuelRouteApp extends LitElement {
               type="button"
               @click=${this.signOut}
             >${t.signOut}</button>`
+            : example
+            ? html`<button
+              class="on-sign ml-auto min-h-11 cursor-pointer px-2 text-sm font-semibold"
+              type="button"
+              @click=${() => this.showSignIn("signin")}
+            >${t.signIn}</button>`
             : nothing}
         </div>
       </header>
       <main class="mx-auto grid gap-4 p-4 ${signedIn
         ? "max-w-[480px] lg:max-w-7xl lg:grid-cols-[440px_minmax(0,1fr)] lg:items-start"
-        : "max-w-md"}">
-        ${view === "signed-out" || view === "recovery"
+        : "max-w-md grid-cols-[minmax(0,1fr)]"}">
+        ${example ? renderExample(t, this.format, () => this.showSignIn("signup")) : nothing}
+        ${(view === "signed-out" || view === "recovery") && signIn !== null
           ? html`
             ${view === "signed-out"
-              ? html`<p class="pt-4 text-2xl leading-tight font-semibold text-balance">${t.tagline}</p>`
+              ? html`
+                <div class="pt-2">
+                  <h2 class="text-2xl leading-tight font-semibold text-balance">${t.ownRoute}</h2>
+                  <p class="mt-2 text-muted">${t.intro}</p>
+                </div>`
               : nothing}
             <fuel-route-sign-in
               .client=${this.client}
               .t=${t}
-              .mode=${view === "recovery" ? "recovery" : "signin"}
+              .mode=${signIn}
               .linkError=${this.linkError}
               @password-saved=${() => {
                 this.notice = t.passwordSaved;
                 this.open();
               }}
-            ></fuel-route-sign-in>`
+            ></fuel-route-sign-in>
+            ${view === "signed-out"
+              ? html`<button
+                class="min-h-11 cursor-pointer font-semibold text-accent"
+                type="button"
+                @click=${() => this.showSignIn(null)}
+              >${t.back}</button>`
+              : nothing}`
           : nothing}
         ${signedIn ? this.renderSignedIn() : nothing}
       </main>

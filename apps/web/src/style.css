@@ -41,6 +41,18 @@ body {
   outline-color: #fff;
 }
 
+.example-tag {
+  background: light-dark(#fff0c2, #4a3a0c);
+  color: light-dark(#5c4300, #ffe08a);
+}
+.example-stop {
+  border: 4px solid #fff;
+  box-shadow: 0 0 0 2px var(--sign);
+}
+.example-start {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
 fuel-route-app,
 fuel-route-sign-in {
   display: block;
