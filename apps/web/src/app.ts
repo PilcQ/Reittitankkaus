@@ -224,7 +224,7 @@ export class FuelRouteApp extends LitElement {
         <div class="flex items-center justify-between">
           <a class=${round} href="https://www.kulppalabs.fi/" target="_blank" rel="noopener">
             <img src="./kulppa-labs.svg" alt="Kulppa Labs" width="34" height="34"></a>
-          <a class="flex min-h-11 items-center" href="https://github.com/PilcQ" target="_blank" rel="noopener">
+          <a class="flex min-h-11 items-center" href="https://www.kulppalabs.fi/info/" target="_blank" rel="noopener">
             <picture>
               <source srcset="./made-by-pilcq-dark.svg" media="(prefers-color-scheme: dark)">
               <img class="h-[30px] w-auto" src="./made-by-pilcq.svg" alt="made by PilcQ">
