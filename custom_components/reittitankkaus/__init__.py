@@ -8,7 +8,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
 from .const import DOMAIN
-from .coordinator import DATA_CACHE, ReittitankkausConfigEntry, ReittitankkausCoordinator
+from .coordinator import DATA_CACHE, ReittitankkausConfigEntry, ReittitankkausCoordinator, price_store
 from .frontend import async_register_card
 from .heigit import HeigitClient
 from .litrahinta import LitrahintaPriceProvider
@@ -38,6 +38,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ReittitankkausConfigEntr
         HeigitClient(hass, entry.data[CONF_API_KEY], lambda: entry.async_start_reauth(hass)),
         await hass.async_add_executor_job(load_routes, entry),
     )
+    # Ei verkkokutsuja: sensorit saavat heti levylle tallennetut hinnat.
+    await coordinator.async_load_cache()
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
 
@@ -54,6 +56,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ReittitankkausConfigEntr
 
     entry.async_on_unload(entry.add_update_listener(reload_if_changed))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # Hinnat haetaan tunnin välein myös silloin, kun tallennettuja reittejä eli sensoreita ei ole.
+    entry.async_on_unload(coordinator.async_add_listener(lambda: None))
+    coordinator.async_start_fetching()
     return True
 
 
@@ -63,5 +68,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ReittitankkausConfigEnt
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ReittitankkausConfigEntry) -> None:
-    """Vapauta haetut hinnat."""
+    """Poista haetut hinnat muistista ja levyltä."""
     hass.data.pop(DATA_CACHE, None)
+    await price_store(hass).async_remove()

@@ -113,6 +113,11 @@ class RouteSensor(CoordinatorEntity[ReittitankkausCoordinator], SensorEntity):
         )
 
     @property
+    def available(self) -> bool:
+        """Ennen ensimmäistä onnistunutta hakua hinnoista ei tiedetä mitään."""
+        return super().available and self.coordinator.has_prices
+
+    @property
     def _matches(self) -> list[StationMatch]:
         return self.coordinator.data.get(self._route.id, [])
 

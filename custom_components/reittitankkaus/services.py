@@ -67,6 +67,7 @@ def _stations(matches: list[StationMatch]) -> list[dict[str, Any]]:
 
 async def _async_search(call: ServiceCall) -> ServiceResponse:
     coordinator = await async_get_coordinator(call.hass)
+    coordinator.require_prices()
     ends = []
     text = ""
     try:

@@ -115,6 +115,8 @@ async def ws_plan(hass, connection, msg, coordinator) -> Any:
     save = msg["save"]
     if save and not connection.user.is_admin:
         raise Unauthorized
+    # Tarkistetaan ennen reitityskutsua, jotta se ei kulu turhaan.
+    coordinator.require_prices()
     origin, destination = msg["origin"], msg["destination"]
     route = await coordinator.client.async_route(tuple(origin["position"]), tuple(destination["position"]))
     options = {"fuel_type": msg["fuel_type"], "max_detour_km": msg["max_detour_km"]}

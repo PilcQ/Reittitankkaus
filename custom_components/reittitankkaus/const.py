@@ -31,7 +31,9 @@ MAX_STATIONS = 100
 MAX_LINE_POINTS = 50_000
 
 UPDATE_INTERVAL = timedelta(hours=1)
-# Hintojen ikä näkyy aina, joten lyhyt katko ei vie jo haettuja hintoja pois.
-KEEP_PRICES = timedelta(hours=24)
+# Epäonnistunut haku uusitaan ensin nopeasti ja sitten harvemmin, enintään tunnin välein.
+RETRY_INTERVAL = timedelta(minutes=5)
+# Käsin pyydetty päivitys ei hae hintoja tätä useammin.
+MIN_FETCH_INTERVAL = timedelta(minutes=2)
 
 SIGNAL_PRICES_UPDATED = f"{DOMAIN}_prices_updated"
