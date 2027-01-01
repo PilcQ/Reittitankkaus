@@ -31,6 +31,7 @@ PLACES = re.compile(re.escape(PLACES_URL) + ".*")
 # Hidas käsittely, joka ei saa ajaa Home Assistantin tapahtumasilmukassa.
 PARSERS = [
     "custom_components.reittitankkaus.litrahinta.parse_feed",
+    "custom_components.reittitankkaus.heigit._load",
     "custom_components.reittitankkaus.heigit.parse_route",
     "custom_components.reittitankkaus.heigit.parse_places",
     "custom_components.reittitankkaus.coordinator.find_stations",
@@ -137,5 +138,5 @@ def entry(hass: HomeAssistant) -> MockConfigEntry:
 async def loaded(hass: HomeAssistant, entry: MockConfigEntry, sources) -> MockConfigEntry:
     """Integraatio käytössä."""
     assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     return entry

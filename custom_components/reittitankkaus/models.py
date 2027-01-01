@@ -69,8 +69,11 @@ class PriceProvider(Protocol):
 
     label: str
 
-    async def async_fetch_stations(self) -> list[Station]:
-        """Hae kaikki asemat. Virhe on ReittitankkausError."""
+    async def async_fetch(self) -> str:
+        """Hae kaikki asemat lähteen omassa muodossa. Virhe on ReittitankkausError."""
+
+    def parse(self, body: str) -> list[Station]:
+        """Muunna haettu tai levylle tallennettu vastaus asemiksi. Aja executorissa."""
 
     def report_url(self, station_id: str) -> str | None:
         """Sivu, jolla hinnan voi ilmoittaa."""

@@ -44,7 +44,17 @@ def test_changed_feed_is_an_error(body: bytes) -> None:
 async def test_feed_down(hass: HomeAssistant, aioclient_mock, kwargs) -> None:
     aioclient_mock.get(FEED_URL, **kwargs)
     with pytest.raises(UpstreamError):
-        await LitrahintaPriceProvider(hass).async_fetch_stations()
+        await LitrahintaPriceProvider(hass).async_fetch()
+
+
+def test_bad_row_does_not_lose_the_others() -> None:
+    feed = json.loads(FEED)
+    time = feed["fields"].index("t95")
+    feed["stations"][1][time] = 10**20
+    feed["stations"].append(None)
+    stations = parse_feed(json.dumps(feed))
+    assert [s.id for s in stations] == ["1", "2", "3", "4", "5"]
+    assert set(stations[1].prices) == {"Diesel"}
 
 
 async def test_route(hass: HomeAssistant, sources) -> None:

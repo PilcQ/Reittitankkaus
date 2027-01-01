@@ -67,6 +67,16 @@ async def test_plan_without_saving(ws, loaded, sources) -> None:
     assert calls(sources, ROUTE_URL) == 1
 
 
+async def test_plan_without_prices_spends_no_route_call(hass: HomeAssistant, ws, loaded, sources) -> None:
+    loaded.runtime_data.cache.fetched_at = None
+    answer = await ws("plan", origin=HERE, destination=THERE, save=None, **OPTIONS)
+    assert answer["error"]["code"] == "unavailable"
+    with pytest.raises(HomeAssistantError) as err:
+        await call(hass, "search", origin="Riihimäki", destination="Riihimäki")
+    assert err.value.translation_key == "prices_unavailable"
+    assert (calls(sources, ROUTE_URL), calls(sources, PLACES_URL)) == (0, 0)
+
+
 @pytest.mark.parametrize("is_default", [True, False])
 async def test_plan_save_and_delete(hass: HomeAssistant, ws, loaded, is_default: bool) -> None:
     save = {"name": " Kotiin ", "is_default": is_default}

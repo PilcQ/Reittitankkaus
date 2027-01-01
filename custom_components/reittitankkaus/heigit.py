@@ -95,10 +95,12 @@ class HeigitClient:
 
     async def _request(self, service: str, method: str, url: str, **kwargs: Any) -> bytes:
         try:
-            async with asyncio.timeout(20):
-                response = await async_get_clientsession(self._hass).request(
+            async with (
+                asyncio.timeout(20),
+                async_get_clientsession(self._hass).request(
                     method, url, headers=self._headers, **kwargs
-                )
+                ) as response,
+            ):
                 body = await response.read()
         except (aiohttp.ClientError, TimeoutError) as err:
             raise UpstreamError(f"{service}: {type(err).__name__}") from err
@@ -111,7 +113,7 @@ class HeigitClient:
             if self._on_invalid_key:
                 self._on_invalid_key()
             raise InvalidApiKeyError(f"{service}: API key was not accepted")
-        error = _load(body).get("error")
+        error = (await self._hass.async_add_executor_job(_load, body)).get("error")
         if isinstance(error, dict) and error.get("code") in _NO_ROUTE:
             raise RouteNotFoundError("No route")
         raise UpstreamError(f"{service}: HTTP {response.status}")

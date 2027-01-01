@@ -132,7 +132,7 @@ actions:
 
 | Lähde | Tieto | Haku |
 | --- | --- | --- |
-| [Litrahinta.net](https://litrahinta.net) | Asemat ja käyttäjien ilmoittamat hinnat. Asematiedot © [OpenStreetMapin tekijät](https://www.openstreetmap.org/copyright) (ODbL). | Kerran tunnissa, koko maa kerralla |
+| [Litrahinta.net](https://litrahinta.net) | Asemat ja käyttäjien ilmoittamat hinnat. Asematiedot © [OpenStreetMapin tekijät](https://www.openstreetmap.org/copyright) (ODbL). | Kerran tunnissa taustalla, koko maa kerralla. Viimeksi haetut hinnat säilyvät levyllä ja näkyvät myös katkon aikana. |
 | [OpenRouteService](https://openrouteservice.org) (© openrouteservice.org by HeiGIT) | Tieviiva ja paikkahaku omalla avaimellasi | Kun tallennat reitin, haet uutta matkaa tai etsit paikkaa |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) | Karttapohja | Selaimesi hakee, kun kartta näkyy |
 
@@ -141,6 +141,7 @@ Integraatio ei käytä kehittäjän palvelimia. Reittisi pysyvät Home Assistant
 ### Vianetsintä
 
 - **Hinta puuttuu.** Reitin varrella ei ole tuoretta hintaa. Suurenna etäisyyttä tai ilmoita hinta kortin linkistä.
+- **Sensorit eivät ole käytettävissä heti asennuksen jälkeen.** Hintoja ei ole vielä saatu Litrahinnasta. Haku toistuu itsestään viiden minuutin kuluttua ja sen jälkeen harvemmin.
 - **Avain ei kelpaa.** Home Assistant pyytää uuden avaimen. Voit vaihtaa sen myös integraation valikosta kohdasta **Määritä uudelleen**.
 - **Päiväraja täynnä.** Tallennetut reitit toimivat silti. Uusia matkoja voi hakea taas seuraavana päivänä.
 - **Kortti ei näy.** Päivitä sivu niin, että selaimen välimuisti tyhjenee (Ctrl + F5). Sulje puhelimen sovellus ja avaa se uudelleen.

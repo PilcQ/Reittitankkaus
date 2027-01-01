@@ -7,6 +7,7 @@ https://litrahinta.net/tietoa
 from __future__ import annotations
 
 import asyncio
+from contextlib import suppress
 from datetime import UTC, datetime
 import json
 from typing import Any
@@ -29,7 +30,7 @@ def _is_number(value: Any) -> bool:
     return isinstance(value, int | float) and not isinstance(value, bool)
 
 
-def parse_feed(body: bytes) -> list[Station]:
+def parse_feed(body: str | bytes) -> list[Station]:
     """Muunna vastaus asemiksi. Aja executorissa."""
     try:
         feed = json.loads(body)
@@ -42,6 +43,8 @@ def parse_feed(body: bytes) -> list[Station]:
 
     stations: list[Station] = []
     for row in rows:
+        if not isinstance(row, list):
+            continue
         values = dict(zip(fields, row, strict=False))
         lat, lon = values.get("lat"), values.get("lon")
         if not _is_number(lat) or not _is_number(lon):
@@ -51,7 +54,9 @@ def parse_feed(body: bytes) -> list[Station]:
             price, time = values.get(price_key), values.get(time_key)
             # Hinta on tuhannesosaeuroina ja aika Unix-sekunteina.
             if _is_number(price) and price > 0 and _is_number(time):
-                prices[fuel_type] = Price(price / 1000, datetime.fromtimestamp(time, UTC))
+                # Yksi mahdoton aika ei saa hylätä kaikkien asemien hintoja.
+                with suppress(ValueError, OverflowError, OSError):
+                    prices[fuel_type] = Price(price / 1000, datetime.fromtimestamp(time, UTC))
         name, city = values.get("name"), values.get("city")
         stations.append(
             Station(
@@ -74,17 +79,26 @@ class LitrahintaPriceProvider:
     def __init__(self, hass: HomeAssistant) -> None:
         self._hass = hass
 
-    async def async_fetch_stations(self) -> list[Station]:
+    async def async_fetch(self) -> str:
         """Hae kaikki asemat yhdellä kutsulla."""
         try:
-            async with asyncio.timeout(30):
-                response = await async_get_clientsession(self._hass).get(FEED_URL)
+            async with (
+                asyncio.timeout(30),
+                async_get_clientsession(self._hass).get(FEED_URL) as response,
+            ):
                 if response.status != 200:
                     raise UpstreamError(f"Litrahinta: HTTP {response.status}")
                 body = await response.read()
         except (aiohttp.ClientError, TimeoutError) as err:
             raise UpstreamError(f"Litrahinta: {type(err).__name__}") from err
-        return await self._hass.async_add_executor_job(parse_feed, body)
+        try:
+            return await self._hass.async_add_executor_job(body.decode)
+        except UnicodeDecodeError as err:
+            raise UpstreamError("Litrahinta: response is not UTF-8") from err
+
+    def parse(self, body: str) -> list[Station]:
+        """Muunna vastaus asemiksi. Aja executorissa."""
+        return parse_feed(body)
 
     def report_url(self, station_id: str) -> str:
         """Aseman sivu, jolla on lomake hinnan ilmoittamiseen."""
